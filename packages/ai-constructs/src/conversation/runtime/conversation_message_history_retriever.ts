@@ -28,6 +28,7 @@ export type ListQueryInput = {
     };
   };
   limit: number;
+  nextToken?: string;
 };
 
 export type ListQueryOutput = {
@@ -35,6 +36,7 @@ export type ListQueryOutput = {
     string,
     {
       items: Array<ConversationHistoryMessageItem>;
+      nextToken?: string | null;
     }
   >;
 };
@@ -286,33 +288,38 @@ export class ConversationMessageHistoryRetriever {
     Array<ConversationHistoryMessageItem>
   > => {
     const query = `
-        query ListMessages($filter: ${this.event.messageHistoryQuery.listQueryInputTypeName}!, $limit: Int) {
-            ${this.event.messageHistoryQuery.listQueryName}(filter: $filter, limit: $limit) {
+        query ListMessages($filter: ${this.event.messageHistoryQuery.listQueryInputTypeName}!, $limit: Int, $nextToken: String) {
+            ${this.event.messageHistoryQuery.listQueryName}(filter: $filter, limit: $limit, nextToken: $nextToken) {
               items {
                 ${messageItemSelectionSet}
               }
+              nextToken
             }
         }
     `;
-    const variables: ListQueryInput = {
-      filter: {
-        conversationId: {
-          eq: this.event.conversationId,
+    const { conversationId, messageHistoryQuery } = this.event;
+    const limit = messageHistoryQuery.listQueryLimit ?? 1000;
+    const filter = { conversationId: { eq: conversationId } };
+    const items: Array<ConversationHistoryMessageItem> = [];
+    let nextToken: string | undefined;
+
+    do {
+      const remaining = limit - items.length;
+      const response = await this.graphqlRequestExecutor.executeGraphql<
+        ListQueryInput,
+        ListQueryOutput
+      >({
+        query,
+        variables: {
+          filter,
+          limit: remaining,
+          ...(nextToken ? { nextToken } : {}),
         },
-      },
-      limit: this.event.messageHistoryQuery.listQueryLimit ?? 1000,
-    };
-
-    const response = await this.graphqlRequestExecutor.executeGraphql<
-      ListQueryInput,
-      ListQueryOutput
-    >({
-      query,
-      variables,
-    });
-
-    const items =
-      response.data[this.event.messageHistoryQuery.listQueryName].items;
+      });
+      const page = response.data[messageHistoryQuery.listQueryName];
+      items.push(...page.items);
+      nextToken = page.nextToken ?? undefined;
+    } while (nextToken && items.length < limit);
 
     items.forEach((item) => {
       item.content?.forEach((contentBlock) => {
