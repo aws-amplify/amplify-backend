@@ -10,6 +10,7 @@ import {
   ConversationHistoryMessageItem,
   ConversationMessageHistoryRetriever,
   GetQueryOutput,
+  ListQueryInput,
   ListQueryOutput,
 } from './conversation_message_history_retriever';
 import { UserAgentProvider } from './user_agent_provider';
@@ -702,6 +703,63 @@ void describe('Conversation message history retriever', () => {
       ],
     },
   ];
+
+  void it('Follows history cursors through an empty page up to the message limit', async () => {
+    const paginatedEvent: ConversationTurnEvent = {
+      ...event,
+      messageHistoryQuery: { ...event.messageHistoryQuery, listQueryLimit: 3 },
+    };
+    const graphqlRequestExecutor = new GraphqlRequestExecutor(
+      '',
+      '',
+      new UserAgentProvider(paginatedEvent),
+    );
+    const { mockListResponseMessages, expectedMessages } = testCases[0];
+    const pages = [
+      { items: [], nextToken: 'second-page' },
+      { items: mockListResponseMessages.slice(0, 1), nextToken: 'third-page' },
+      { items: mockListResponseMessages.slice(1), nextToken: 'unused-page' },
+    ];
+    const executeGraphqlMock = mock.method(
+      graphqlRequestExecutor,
+      'executeGraphql',
+      async ({ query }: GraphqlRequest<ListQueryInput>) => {
+        if (query.includes('GetMessage')) {
+          return {
+            data: {
+              [event.messageHistoryQuery.getQueryName]:
+                mockListResponseMessages[2],
+            },
+          };
+        }
+        const page = pages.shift();
+        assert.ok(page, 'Unexpected extra request for message history');
+        return { data: { [event.messageHistoryQuery.listQueryName]: page } };
+      },
+    );
+
+    const retriever = new ConversationMessageHistoryRetriever(
+      paginatedEvent,
+      graphqlRequestExecutor,
+    );
+    assert.deepStrictEqual(
+      await retriever.getMessageHistory(),
+      expectedMessages,
+    );
+    assert.deepStrictEqual(
+      executeGraphqlMock.mock.calls.map(({ arguments: [request] }) => {
+        const { query, variables } = request as GraphqlRequest<ListQueryInput>;
+        assert.match(query, /nextToken: \$nextToken/);
+        assert.match(query, /\bnextToken\s*}/);
+        return [variables.limit, variables.nextToken];
+      }),
+      [
+        [3, undefined],
+        [3, 'second-page'],
+        [2, 'third-page'],
+      ],
+    );
+  });
 
   for (const testCase of testCases) {
     void it(testCase.name, async () => {
