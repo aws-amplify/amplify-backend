@@ -8,7 +8,6 @@ import {
 import assert from 'node:assert';
 import fs from 'fs';
 import bundledTs from 'typescript';
-import type ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 void describe('ts_compiler.ts', () => {
@@ -61,7 +60,7 @@ void describe('ts_compiler.ts', () => {
     const fakeTs = {
       sys: { readFile: () => undefined },
       readConfigFile: () => ({ config: {} }),
-    } as unknown as typeof ts;
+    } as unknown as typeof bundledTs;
     assert.doesNotThrow(() => assertTypeScriptCompilerApi(fakeTs));
   });
 
@@ -69,7 +68,7 @@ void describe('ts_compiler.ts', () => {
     const projectTs = {
       sys: { readFile: () => undefined },
       readConfigFile: () => ({ config: {} }),
-    } as unknown as typeof ts;
+    } as unknown as typeof bundledTs;
     assert.strictEqual(
       resolveTypeScript('something', () => projectTs),
       projectTs,
