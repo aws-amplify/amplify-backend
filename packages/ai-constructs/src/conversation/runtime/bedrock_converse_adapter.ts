@@ -309,16 +309,24 @@ export class BedrockConverseAdapter {
             } else if (reasoning) {
               // Reasoning (thinking) blocks are not client facing, so they're neither
               // streamed nor persisted. Bedrock needs them back unchanged in the tool use loop.
-              accumulatedAssistantMessage.content?.push({
-                reasoningContent: reasoning.redactedContent
-                  ? { redactedContent: reasoning.redactedContent }
-                  : {
-                      reasoningText: {
-                        text: reasoning.text,
-                        signature: reasoning.signature,
+              // A delta with no text, signature, or redacted content is not a block to replay:
+              // reasoningText { text: '', signature: undefined } is rejected on the next request.
+              if (
+                reasoning.text ||
+                reasoning.signature ||
+                reasoning.redactedContent
+              ) {
+                accumulatedAssistantMessage.content?.push({
+                  reasoningContent: reasoning.redactedContent
+                    ? { redactedContent: reasoning.redactedContent }
+                    : {
+                        reasoningText: {
+                          text: reasoning.text,
+                          signature: reasoning.signature,
+                        },
                       },
-                    },
-              });
+                });
+              }
               reasoning = undefined;
             } else {
               accumulatedAssistantMessage.content?.push({

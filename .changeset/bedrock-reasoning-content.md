@@ -12,5 +12,6 @@ later turn of the conversation failed too. The non-streaming adapter returned
 them to AppSync, whose input types don't accept them.
 
 Reasoning blocks are now kept unchanged in the tool use loop and left out of the
-client facing response. Empty text blocks already persisted next to other
+client facing response. A reasoning delta with no text, signature, or redacted
+content is not sent back. Empty text blocks already persisted next to other
 content are skipped when the message history is loaded.

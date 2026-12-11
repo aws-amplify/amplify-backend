@@ -879,6 +879,145 @@ void describe('Bedrock converse adapter', () => {
         ]);
       });
 
+      if (streamResponse) {
+        void it('skips a reasoning block with no text, signature, or redacted content', async () => {
+          const toolOutput: ToolResultContentBlock = {
+            text: 'toolOutput',
+          };
+          const tool: ExecutableTool = {
+            name: 'toolId',
+            description: 'tool description',
+            inputSchema: {
+              json: {},
+            },
+            execute: () => Promise.resolve(toolOutput),
+          };
+          const event: ConversationTurnEvent = {
+            ...commonEvent,
+          };
+          // Deltas that carry none of the three fields must not be replayed.
+          const emptyReasoningBlock: ContentBlock.ReasoningContentMember = {
+            reasoningContent: {
+              reasoningText: { text: '', signature: '' },
+            },
+          };
+          const toolUseBlock: ContentBlock.ToolUseMember = {
+            toolUse: {
+              toolUseId: randomUUID().toString(),
+              name: tool.name,
+              input: { test: 'input' },
+            },
+          };
+          const bedrockClient = new BedrockRuntimeClient();
+          const bedrockResponseQueue: Array<
+            ConverseCommandOutput | ConverseStreamCommandOutput
+          > = [
+            mockBedrockResponse(
+              [emptyReasoningBlock, toolUseBlock],
+              streamResponse,
+            ),
+            mockBedrockResponse([{ text: 'finalResponse' }], streamResponse),
+          ];
+          const bedrockClientSendMock = mock.method(bedrockClient, 'send', () =>
+            Promise.resolve(bedrockResponseQueue.shift()),
+          );
+          const adapter = new BedrockConverseAdapter(
+            event,
+            [tool],
+            bedrockClient,
+            undefined,
+            messageHistoryRetriever,
+          );
+
+          await askBedrockWithStreaming(adapter);
+
+          assert.strictEqual(bedrockClientSendMock.mock.calls.length, 2);
+          const secondRequest = bedrockClientSendMock.mock.calls[1]
+            .arguments[0] as unknown as ConverseCommand;
+          assert.deepStrictEqual(secondRequest.input.messages, [
+            ...messages,
+            {
+              role: 'assistant',
+              content: [toolUseBlock],
+            },
+            {
+              role: 'user',
+              content: [
+                {
+                  toolResult: {
+                    toolUseId: toolUseBlock.toolUse.toolUseId,
+                    content: [toolOutput],
+                    status: 'success',
+                  },
+                },
+              ],
+            },
+          ]);
+        });
+      }
+
+      void it('does not save reasoning or empty text when it precedes a client tool', async () => {
+        const clientTool: ToolDefinition = {
+          name: 'clientTool',
+          description: 'client tool description',
+          inputSchema: {
+            json: {},
+          },
+        };
+        const event: ConversationTurnEvent = {
+          ...commonEvent,
+          toolsConfiguration: {
+            clientTools: [clientTool],
+          },
+        };
+        const clientToolUse = {
+          toolUseId: randomUUID().toString(),
+          name: clientTool.name,
+          input: { test: 'input' },
+        };
+        const reasoningBlock: ContentBlock.ReasoningContentMember = {
+          reasoningContent: {
+            reasoningText: { text: '', signature: 'signature1' },
+          },
+        };
+        const bedrockClient = new BedrockRuntimeClient();
+        const bedrockClientSendMock = mock.method(bedrockClient, 'send', () =>
+          Promise.resolve(
+            mockBedrockResponse(
+              [reasoningBlock, { toolUse: clientToolUse }],
+              streamResponse,
+            ),
+          ),
+        );
+        const adapter = new BedrockConverseAdapter(
+          event,
+          [],
+          bedrockClient,
+          undefined,
+          messageHistoryRetriever,
+        );
+
+        if (streamResponse) {
+          const chunks: Array<StreamingResponseChunk> =
+            await askBedrockWithStreaming(adapter);
+          assert.deepStrictEqual(
+            chunks[chunks.length - 1].accumulatedTurnContent,
+            [{ toolUse: clientToolUse }],
+          );
+          for (const chunk of chunks) {
+            assert.ok(
+              chunk.accumulatedTurnContent.every(
+                (block) => !block.reasoningContent && block.text !== '',
+              ),
+            );
+          }
+        } else {
+          const responseContent = await adapter.askBedrock();
+          assert.deepStrictEqual(responseContent, [{ toolUse: clientToolUse }]);
+        }
+        assert.strictEqual(bedrockClientSendMock.mock.calls.length, 1);
+      });
+
       void it('drops empty text blocks persisted next to other content', async () => {
         const event: ConversationTurnEvent = {
           ...commonEvent,
@@ -922,6 +1061,60 @@ void describe('Bedrock converse adapter', () => {
           { role: 'user', content: [{ text: 'question' }] },
           { role: 'assistant', content: [{ text: 'answer' }] },
           { role: 'user', content: [{ text: 'follow up' }] },
+        ]);
+      });
+
+      void it('drops an empty text block next to a tool use and keeps a message of only empty text', async () => {
+        const event: ConversationTurnEvent = {
+          ...commonEvent,
+        };
+        const toolUse = {
+          toolUseId: 'tool-use-1',
+          name: 'clientTool',
+          input: { test: 'input' },
+        };
+        const history: Array<ConversationMessage> = [
+          { role: 'user', content: [{ text: 'question' }] },
+          {
+            role: 'assistant',
+            content: [{ text: '' }, { toolUse }],
+          },
+          {
+            role: 'assistant',
+            content: [{ text: '' }, { text: '' }],
+          },
+        ];
+        const historyRetriever = new ConversationMessageHistoryRetriever(event);
+        mock.method(historyRetriever, 'getMessageHistory', () =>
+          Promise.resolve(history),
+        );
+
+        const bedrockClient = new BedrockRuntimeClient();
+        const bedrockClientSendMock = mock.method(bedrockClient, 'send', () =>
+          Promise.resolve(
+            mockBedrockResponse([{ text: 'response' }], streamResponse),
+          ),
+        );
+
+        const adapter = new BedrockConverseAdapter(
+          event,
+          [],
+          bedrockClient,
+          undefined,
+          historyRetriever,
+        );
+        if (streamResponse) {
+          await askBedrockWithStreaming(adapter);
+        } else {
+          await adapter.askBedrock();
+        }
+
+        const bedrockRequest = bedrockClientSendMock.mock.calls[0]
+          .arguments[0] as unknown as ConverseCommand;
+        assert.deepStrictEqual(bedrockRequest.input.messages, [
+          { role: 'user', content: [{ text: 'question' }] },
+          { role: 'assistant', content: [{ toolUse }] },
+          { role: 'assistant', content: [{ text: '' }, { text: '' }] },
         ]);
       });
 
