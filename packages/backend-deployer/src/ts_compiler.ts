@@ -1,6 +1,8 @@
-import ts from 'typescript';
+import bundledTs from 'typescript';
+import type ts from 'typescript';
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { AmplifyUserError } from '@aws-amplify/platform-core';
 import { workerData } from 'worker_threads';
 
@@ -13,7 +15,9 @@ import { workerData } from 'worker_threads';
  * a worker crash. Accepts the ts module as a parameter so it can be unit-tested
  * without mutating the real (non-configurable) typescript namespace object.
  */
-export const assertTypeScriptCompilerApi = (tsModule: typeof ts = ts) => {
+export const assertTypeScriptCompilerApi = (
+  tsModule: typeof ts = bundledTs,
+) => {
   const missingApiMembers = [
     !tsModule.sys && 'ts.sys',
     typeof tsModule.readConfigFile !== 'function' && 'ts.readConfigFile',
@@ -29,6 +33,36 @@ export const assertTypeScriptCompilerApi = (tsModule: typeof ts = ts) => {
   }
 };
 
+const hasTypeScriptCompilerApi = (tsModule: typeof ts) =>
+  !!tsModule.sys && typeof tsModule.readConfigFile === 'function';
+
+/**
+ * Picks the TypeScript used for the type-check. The project's own TypeScript is
+ * preferred so that the deploy type-check agrees with the project's `tsc`:
+ * different TypeScript versions can need very different amounts of type work
+ * on large schemas. The copy bundled with this package is used only when the
+ * project has no TypeScript or its TypeScript does not expose the JavaScript
+ * Compiler API (TypeScript 7.0).
+ * @param projectDirectory directory containing the tsconfig.json to check
+ * @param requireFromProject injectable for testing
+ */
+export const resolveTypeScript = (
+  projectDirectory: string,
+  requireFromProject: (id: string) => typeof ts = createRequire(
+    path.resolve(projectDirectory, 'package.json'),
+  ),
+): typeof ts => {
+  try {
+    const projectTs = requireFromProject('typescript');
+    if (hasTypeScriptCompilerApi(projectTs)) {
+      return projectTs;
+    }
+  } catch {
+    // typescript is not installed for this project, use the bundled copy
+  }
+  return bundledTs;
+};
+
 /**
  * Function to compile TypeScript project using Compiler API
  */
@@ -39,6 +73,7 @@ export const compileProject = (projectDirectory: string) => {
     return; // Not a typescript project, turn off TS compilation
   }
 
+  const ts = resolveTypeScript(projectDirectory);
   assertTypeScriptCompilerApi(ts);
 
   // Read and parse tsconfig.json
