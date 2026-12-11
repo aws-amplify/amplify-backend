@@ -94,6 +94,96 @@ void describe('convertSchemaToCDK', () => {
     });
   });
 
+  void it('generates an imported table strategy for a graphql schema', () => {
+    const graphqlSchema = /* GraphQL */ `
+      type Todo @model @auth(rules: { allow: owner }) {
+        content: String!
+      }
+    `;
+    const convertedDefinition = convertSchemaToCDK(
+      graphqlSchema,
+      secretResolver,
+      stableBackendIdentifiers,
+      'Todo-1234-dev',
+    );
+    assert.deepEqual(convertedDefinition.dataSourceStrategies, {
+      Todo: {
+        dbType: 'DYNAMODB',
+        provisionStrategy: 'IMPORTED_AMPLIFY_TABLE',
+        tableName: 'Todo-1234-dev',
+      },
+    });
+  });
+
+  void it('marks an imported table strategy as encrypted when sse is enabled', () => {
+    const graphqlSchema = /* GraphQL */ `
+      type Todo @model @auth(rules: { allow: owner }) {
+        content: String!
+      }
+    `;
+    const convertedDefinition = convertSchemaToCDK(
+      graphqlSchema,
+      secretResolver,
+      stableBackendIdentifiers,
+      'Todo-1234-dev',
+      true,
+    );
+    assert.deepEqual(convertedDefinition.dataSourceStrategies, {
+      Todo: {
+        dbType: 'DYNAMODB',
+        provisionStrategy: 'IMPORTED_AMPLIFY_TABLE',
+        tableName: 'Todo-1234-dev',
+        sseEnabled: true,
+      },
+    });
+  });
+
+  void it('marks an imported table strategy as encrypted for a typed schema when sse is enabled', () => {
+    const typedSchema = a
+      .schema({
+        Todo: a.model({
+          content: a.string().required(),
+        }),
+      })
+      .authorization((allow) => allow.publicApiKey());
+    const convertedDefinition = convertSchemaToCDK(
+      typedSchema,
+      secretResolver,
+      stableBackendIdentifiers,
+      'Todo-1234-dev',
+      true,
+    );
+    assert.deepEqual(convertedDefinition.dataSourceStrategies, {
+      Todo: {
+        dbType: 'DYNAMODB',
+        provisionStrategy: 'IMPORTED_AMPLIFY_TABLE',
+        tableName: 'Todo-1234-dev',
+        sseEnabled: true,
+      },
+    });
+  });
+
+  void it('ignores sse when the model is not imported', () => {
+    const graphqlSchema = /* GraphQL */ `
+      type Todo @model @auth(rules: { allow: owner }) {
+        content: String!
+      }
+    `;
+    const convertedDefinition = convertSchemaToCDK(
+      graphqlSchema,
+      secretResolver,
+      stableBackendIdentifiers,
+      undefined,
+      true,
+    );
+    assert.deepEqual(convertedDefinition.dataSourceStrategies, {
+      Todo: {
+        dbType: 'DYNAMODB',
+        provisionStrategy: 'AMPLIFY_TABLE',
+      },
+    });
+  });
+
   void it('generates for a typed schema', () => {
     const expectedGraphqlSchema = /* GraphQL */ `
       type Todo @model @auth(rules: [{ allow: public, provider: apiKey }]) {
