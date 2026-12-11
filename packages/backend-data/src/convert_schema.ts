@@ -85,6 +85,7 @@ const SQL_DB_TYPES = {
  * @param backendSecretResolver secret resolver
  * @param stableBackendIdentifiers backend identifiers
  * @param importedTableName table name to use for imported models. If not defined the model is not imported.
+ * @param importedTableSseEnabled whether the imported table uses server-side encryption. Only applies when importedTableName is defined.
  * @returns the cdk graphql definition interface
  */
 export const convertSchemaToCDK = (
@@ -92,6 +93,7 @@ export const convertSchemaToCDK = (
   backendSecretResolver: BackendSecretResolver,
   stableBackendIdentifiers: StableBackendIdentifiers,
   importedTableName?: string,
+  importedTableSseEnabled?: boolean,
 ): IAmplifyDataDefinition => {
   if (isDataSchema(schema)) {
     /**
@@ -116,6 +118,7 @@ export const convertSchemaToCDK = (
       backendSecretResolver,
       provisionStrategyName,
       importedTableName,
+      importedTableSseEnabled,
     );
 
     const generatedModelDataSourceStrategies = AmplifyDataDefinition.fromString(
@@ -149,6 +152,7 @@ export const convertSchemaToCDK = (
     return AmplifyDataDefinition.fromString(schema, {
       ...IMPORTED_DYNAMO_DATA_SOURCE_STRATEGY,
       tableName: importedTableName,
+      ...(importedTableSseEnabled ? { sseEnabled: true } : {}),
     });
   }
   return AmplifyDataDefinition.fromString(schema, DYNAMO_DATA_SOURCE_STRATEGY);
@@ -176,12 +180,14 @@ const convertDatabaseConfigurationToDataSourceStrategy = (
   backendSecretResolver: BackendSecretResolver,
   provisionStrategyName: string,
   importedTableName?: string,
+  importedTableSseEnabled?: boolean,
 ): ModelDataSourceStrategy => {
   if (configuration.engine === 'dynamodb') {
     if (importedTableName) {
       return {
         ...IMPORTED_DYNAMO_DATA_SOURCE_STRATEGY,
         tableName: importedTableName,
+        ...(importedTableSseEnabled ? { sseEnabled: true } : {}),
       };
     }
     return DYNAMO_DATA_SOURCE_STRATEGY;
