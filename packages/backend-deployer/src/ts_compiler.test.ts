@@ -1,9 +1,13 @@
 // write tests using node:test framework for ts_compiler.ts file
 import { beforeEach, describe, mock, test } from 'node:test';
-import { assertTypeScriptCompilerApi, compileProject } from './ts_compiler.js';
+import {
+  assertTypeScriptCompilerApi,
+  compileProject,
+  resolveTypeScript,
+} from './ts_compiler.js';
 import assert from 'node:assert';
 import fs from 'fs';
-import type ts from 'typescript';
+import bundledTs from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 void describe('ts_compiler.ts', () => {
@@ -56,8 +60,36 @@ void describe('ts_compiler.ts', () => {
     const fakeTs = {
       sys: { readFile: () => undefined },
       readConfigFile: () => ({ config: {} }),
-    } as unknown as typeof ts;
+    } as unknown as typeof bundledTs;
     assert.doesNotThrow(() => assertTypeScriptCompilerApi(fakeTs));
+  });
+
+  void test('resolveTypeScript prefers the project TypeScript when it exposes the JS Compiler API', async () => {
+    const projectTs = {
+      sys: { readFile: () => undefined },
+      readConfigFile: () => ({ config: {} }),
+    } as unknown as typeof bundledTs;
+    assert.strictEqual(
+      resolveTypeScript('something', () => projectTs),
+      projectTs,
+    );
+  });
+
+  void test('resolveTypeScript falls back to the bundled TypeScript when the project TypeScript lacks the JS Compiler API', async () => {
+    const projectTs = { sys: undefined, readConfigFile: undefined } as never;
+    assert.strictEqual(
+      resolveTypeScript('something', () => projectTs),
+      bundledTs,
+    );
+  });
+
+  void test('resolveTypeScript falls back to the bundled TypeScript when the project has no TypeScript', async () => {
+    assert.strictEqual(
+      resolveTypeScript('something', () => {
+        throw new Error("Cannot find module 'typescript'");
+      }),
+      bundledTs,
+    );
   });
 
   void test('should throw error if ts cannot read of parse tsconfig', async () => {
