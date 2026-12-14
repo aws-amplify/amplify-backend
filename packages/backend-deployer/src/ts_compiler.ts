@@ -53,16 +53,14 @@ export const resolveTypeScript = (
     path.resolve(projectDirectory, 'package.json'),
   ),
 ): TypeScript => {
+  let projectTs: TypeScript;
   try {
-    const projectTs = requireFromProject('typescript');
-    if (hasTypeScriptCompilerApi(projectTs)) {
-      return projectTs;
-    }
+    projectTs = requireFromProject('typescript');
   } catch {
     // typescript is not installed for this project, use the bundled copy
     return bundledTs;
   }
-  return bundledTs;
+  return hasTypeScriptCompilerApi(projectTs) ? projectTs : bundledTs;
 };
 
 /**
