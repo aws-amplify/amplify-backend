@@ -93,6 +93,28 @@ void describe('seeding auth APIs', () => {
           },
         );
       });
+
+      void it('rethrows ResourceNotFoundException when the userpool does not exist', async () => {
+        const poolNotFound = new ResourceNotFoundException({
+          $metadata: {},
+          message: `User pool ${testUserpoolId} does not exist.`,
+        });
+        mockCognitoIdProviderClient.send.mock.mockImplementationOnce(() =>
+          Promise.reject(poolNotFound),
+        );
+
+        await assert.rejects(
+          async () =>
+            await authClient.addToUserGroup(
+              { username: testUsername },
+              testGroup1,
+            ),
+          (error: Error) => {
+            assert.strictEqual(error, poolNotFound);
+            return true;
+          },
+        );
+      });
     });
 
     void describe('userpool has groups defined', () => {

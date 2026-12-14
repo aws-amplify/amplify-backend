@@ -160,7 +160,10 @@ export class AuthClient {
           },
           error,
         );
-      } else if (error.name === 'ResourceNotFoundException') {
+      } else if (
+        error.name === 'ResourceNotFoundException' &&
+        /\bgroup\b/i.test(error.message)
+      ) {
         throw new AmplifyUserError(
           'NoGroupError',
           {
