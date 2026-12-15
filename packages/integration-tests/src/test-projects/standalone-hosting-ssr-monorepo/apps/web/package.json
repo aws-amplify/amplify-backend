@@ -8,12 +8,12 @@
     "start": "next start"
   },
   "dependencies": {
-    "next": "16.4.6",
+    "next": "^16.2.9",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@opennextjs/aws": "^3.10.0",
+    "@opennextjs/aws": "^4.2.2",
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
