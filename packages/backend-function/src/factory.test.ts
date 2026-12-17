@@ -207,6 +207,18 @@ void describe('AmplifyFunctionFactory', () => {
       });
     });
 
+    void it('accepts the maximum timeout of 30 minutes', () => {
+      const lambda = defineFunction({
+        entry: './test-assets/default-lambda/handler.ts',
+        timeoutSeconds: 1800,
+      }).getInstance(getInstanceProps);
+      const template = Template.fromStack(lambda.stack);
+
+      template.hasResourceProperties('AWS::Lambda::Function', {
+        Timeout: 1800,
+      });
+    });
+
     void it('throws on timeout below 1 second', () => {
       assert.throws(
         () =>
@@ -216,21 +228,21 @@ void describe('AmplifyFunctionFactory', () => {
           }).getInstance(getInstanceProps),
         new AmplifyUserError('InvalidTimeoutError', {
           message: `Invalid function timeout of 0`,
-          resolution: `timeoutSeconds must be a whole number between 1 and 900 inclusive`,
+          resolution: `timeoutSeconds must be a whole number between 1 and 1800 inclusive`,
         }),
       );
     });
 
-    void it('throws on timeout above 15 minutes', () => {
+    void it('throws on timeout above 30 minutes', () => {
       assert.throws(
         () =>
           defineFunction({
             entry: './test-assets/default-lambda/handler.ts',
-            timeoutSeconds: 901,
+            timeoutSeconds: 1801,
           }).getInstance(getInstanceProps),
         new AmplifyUserError('InvalidTimeoutError', {
-          message: `Invalid function timeout of 901`,
-          resolution: `timeoutSeconds must be a whole number between 1 and 900 inclusive`,
+          message: `Invalid function timeout of 1801`,
+          resolution: `timeoutSeconds must be a whole number between 1 and 1800 inclusive`,
         }),
       );
     });
@@ -244,7 +256,7 @@ void describe('AmplifyFunctionFactory', () => {
           }).getInstance(getInstanceProps),
         new AmplifyUserError('InvalidTimeoutError', {
           message: `Invalid function timeout of 10.5`,
-          resolution: `timeoutSeconds must be a whole number between 1 and 900 inclusive`,
+          resolution: `timeoutSeconds must be a whole number between 1 and 1800 inclusive`,
         }),
       );
     });
