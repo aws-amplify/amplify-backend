@@ -16,6 +16,7 @@ import { LogRetention } from '@aws-amplify/plugin-types';
 export type AmplifyGen1DynamoDbTableMapping = {
     branchName: string;
     modelNameToTableNameMapping?: Record<string, string>;
+    sseEnabled?: boolean;
 };
 
 // @public
