@@ -1,11 +1,6 @@
 ---
-'@aws-amplify/ai-constructs': patch
-'@aws-amplify/backend-data': patch
-'@aws-amplify/backend-deployer': patch
 '@aws-amplify/backend': patch
-'@aws-amplify/backend-cli': patch
-'@aws-amplify/model-generator': patch
-'@aws-amplify/plugin-types': patch
+'@aws-amplify/backend-data': patch
 ---
 
-Refresh dependency floors across backend packages to reduce fresh-install audit findings and align internal package usage.
+Require `@aws-amplify/data-schema` 1.25.4 or later in the 1.x line so existing lockfiles can resolve Claude Sonnet 4.6 and Claude Opus 4.6 through `a.ai.model` when updating the backend. Align the backend-data test dependency with this minimum.
