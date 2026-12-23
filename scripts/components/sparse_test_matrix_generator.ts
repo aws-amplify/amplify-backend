@@ -31,7 +31,8 @@ export class SparseTestMatrixGenerator {
   }
 
   generate = async (): Promise<JobMatrix> => {
-    const testPaths = await glob(this.props.testGlobPattern);
+    // glob does not guarantee result order, sort for a stable matrix.
+    const testPaths = (await glob(this.props.testGlobPattern)).sort();
 
     const matrix: JobMatrix = {};
     matrix.include = [];
