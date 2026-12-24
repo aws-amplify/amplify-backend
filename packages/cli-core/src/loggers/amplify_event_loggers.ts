@@ -115,6 +115,9 @@ export class AmplifyEventLogger {
       case 'SYNTH_FINISHED':
         this.printer.stopSpinner();
         break;
+      case 'SYNTH_WARNING':
+        this.printer.log(msg.message, LogLevel.WARN);
+        return;
       case 'DEPLOY_STARTED':
         this.printer.stopSpinner();
         break;
@@ -179,24 +182,6 @@ export class AmplifyEventLogger {
     // `--express` deployment completes while some resources are still stabilizing.
     // The message is already formatted by the toolkit (e.g. "Stack deployed using
     // Express Mode. Resources still stabilizing: ...").
-    // Construct warnings found in the synthesized assembly. Only show the ones
-    // Amplify adds (addWarningV2 ids start with @aws-amplify/); others come
-    // from third-party constructs and are visible with --debug.
-    if (
-      msg.code === 'CDK_ASSEMBLY_W9999' &&
-      msg.message.includes('[ack: @aws-amplify/')
-    ) {
-      const message = msg.message.trim();
-      if (this.printer.isSpinnerRunning()) {
-        this.printer.stopSpinner();
-        this.printer.log(message, LogLevel.WARN);
-        this.printer.startSpinner('Synthesizing backend...');
-      } else {
-        this.printer.log(message, LogLevel.WARN);
-      }
-      return;
-    }
-
     if (msg.code === 'CDK_TOOLKIT_W5902') {
       if (this.printer.isSpinnerRunning()) {
         this.printer.stopSpinner();
