@@ -289,7 +289,7 @@ const handleIdentifyUser = async (
   // profile's principalId. An unauthenticated (guest) identity is free to mint
   // and holds no account, so it must not be able to attach someone else's
   // contact details to its own principal and receive pushes addressed to them.
-  // Reject (rather than silently drop) so integrators notice.
+  // Reject (rather than silently drop) so callers notice.
   const { email, phone } = validation.value.userProfile;
   if (!authenticated && (email !== undefined || phone !== undefined)) {
     return response(403, { message: GUEST_CONTACT_REJECTED_MESSAGE });
