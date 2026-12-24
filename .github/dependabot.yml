@@ -60,7 +60,7 @@ updates:
     ignore:
       # newer versions of api-extractor introduce breaking behavior to us see: https://github.com/microsoft/rushstack/issues/4842
       - dependency-name: '@microsoft/api-extractor'
-      # typings for node should match the lowest Node version we currently support. Do not upgrade this eagerly.
+      # typings for node should match the lowest Node version we currently support (Node 22, see engines in package.json). Do not upgrade this eagerly.
       - dependency-name: '@types/node'
       # zod is currently very volatile because they are preparing to sunset v3 in favor of v4
       - dependency-name: 'zod'

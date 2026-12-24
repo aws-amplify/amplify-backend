@@ -596,7 +596,7 @@ export class AmplifyNotifications
     const apiFn = new lambda.Function(this, 'ApiFn', {
       code: lambda.Code.fromAsset(codePath),
       handler: 'index.handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       timeout: Duration.seconds(15),
       memorySize: 256,
       // Explicit CloudWatch log group with a fixed 90-day retention instead
@@ -844,7 +844,7 @@ export class AmplifyNotifications
     const pushFn = new lambda.Function(this, 'PushHandlerFn', {
       code: lambda.Code.fromAsset(pushCodePath),
       handler: 'index.handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       timeout: Duration.seconds(30),
       memorySize: 256,
       // Fixed 90-day log retention via an explicit LogGroup (see ApiFn); no
@@ -1127,7 +1127,7 @@ export class AmplifyNotifications
     const associationFn = new lambda.Function(this, 'CampaignAssociationFn', {
       code: lambda.Code.fromAsset(codePath),
       handler: 'index.handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       // Onboarding polls GetInstanceOnboardingJobStatus until SUCCEEDED (~20s,
       // capped ~2min); allow generous headroom for onboarding + both integrations.
       timeout: Duration.minutes(10),
@@ -1365,7 +1365,7 @@ export class AmplifyNotifications
     const guardFn = new lambda.Function(this, 'IdentityResolutionGuardFn', {
       code: lambda.Code.fromAsset(codePath),
       handler: 'index.handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       // A single GetDomain plus at most two backoff sleeps; a minute is ample.
       timeout: Duration.minutes(1),
       memorySize: 256,
