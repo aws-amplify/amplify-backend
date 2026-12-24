@@ -12,7 +12,7 @@ import {
   StackResolverStub,
 } from '@aws-amplify/backend-platform-test-stubs';
 import { defaultLambda } from './test-assets/default-lambda/resource.js';
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import {
   FunctionArchitecture,
   NodeVersion,
@@ -447,6 +447,36 @@ void describe('AmplifyFunctionFactory', () => {
         }),
       );
     });
+
+    for (const runtime of [18, 20] as const) {
+      void it(`warns when runtime ${runtime} is past end of life`, () => {
+        defineFunction({
+          entry: './test-assets/default-lambda/handler.ts',
+          runtime,
+        }).getInstance(getInstanceProps);
+
+        Annotations.fromStack(rootStack).hasWarning(
+          '*',
+          Match.stringLikeRegexp(
+            `Node\\.js ${runtime} has reached end of life.*runtime: 22`,
+          ),
+        );
+      });
+    }
+
+    for (const runtime of [22, 24] as const) {
+      void it(`does not warn for runtime ${runtime}`, () => {
+        defineFunction({
+          entry: './test-assets/default-lambda/handler.ts',
+          runtime,
+        }).getInstance(getInstanceProps);
+
+        Annotations.fromStack(rootStack).hasNoWarning(
+          '*',
+          Match.stringLikeRegexp('has reached end of life'),
+        );
+      });
+    }
 
     void it('throws when the oldest maintained Node LTS reaches end of life', () => {
       // A month before the date when the oldest Node LTS maintenance ends according to https://github.com/nodejs/release#release-schedule.
