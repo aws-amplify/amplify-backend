@@ -8,7 +8,10 @@ import {
 import {
   NoopSpanProcessor,
   SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
+import { ExportResult, ExportResultCode } from '@opentelemetry/core';
+import { DefaultTelemetryPayloadExporter } from './telemetry_payload_exporter';
 
 void describe('TelemetrySpanProcessorFactory', () => {
   const configControllerGet = mock.fn((value?: boolean) => value);
@@ -48,6 +51,29 @@ void describe('TelemetrySpanProcessorFactory', () => {
       telemetrySpanProcessor instanceof SimpleSpanProcessor,
       true,
     );
+  });
+
+  void it('sends ended spans to the telemetry payload exporter', async () => {
+    configControllerGet.mock.mockImplementationOnce(() => undefined);
+    const telemetrySpanProcessor =
+      await new TelemetrySpanProcessorFactory().getInstance();
+
+    const exporter: unknown = Reflect.get(telemetrySpanProcessor, '_exporter');
+    assert.ok(exporter instanceof DefaultTelemetryPayloadExporter);
+    const exportMock = mock.method(
+      exporter,
+      'export',
+      (_spans: unknown, resultCallback: (result: ExportResult) => void) =>
+        resultCallback({ code: ExportResultCode.SUCCESS }),
+    );
+
+    const tracerProvider = new TracerProvider({
+      spanProcessors: [telemetrySpanProcessor],
+    });
+    tracerProvider.getTracer('test').startSpan('test-span').end();
+    await tracerProvider.forceFlush();
+
+    assert.strictEqual(exportMock.mock.callCount(), 1);
   });
 
   void it('returns NoopSpanProcessor if AMPLIFY_DISABLE_TELEMETRY env var is set', async () => {
