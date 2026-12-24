@@ -170,6 +170,11 @@ Clients reach the routes by convention — `POST {endpoint}/identify-user`,
 `POST {endpoint}/register-device` and `POST {endpoint}/remove-device` — signing
 each request with SigV4 using authenticated or guest Identity Pool credentials.
 
+`identify-user` accepts `userProfile.email` and `userProfile.phone` only from
+authenticated Identity Pool callers; a guest that sends either receives `403`.
+These values are supplied by the client and are not verified by this backend, so
+do not treat them as proof of ownership of an email address or phone number.
+
 ## Push channels
 
 APNs uses token authentication: supply the `.p8` signing key through
