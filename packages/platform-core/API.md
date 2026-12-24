@@ -7,6 +7,7 @@
 import { AppId } from '@aws-amplify/plugin-types';
 import { ApplicationLogLevel } from 'aws-cdk-lib/aws-lambda';
 import { BackendIdentifier } from '@aws-amplify/plugin-types';
+import type { CfnResource } from 'aws-cdk-lib';
 import { DeepPartial } from '@aws-amplify/plugin-types';
 import { DeepPartialAmplifyGeneratedConfigs } from '@aws-amplify/plugin-types';
 import { Dependency } from '@aws-amplify/plugin-types';
@@ -16,7 +17,7 @@ import { LogRetention } from '@aws-amplify/plugin-types';
 import { RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { Span } from '@opentelemetry/api';
 import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
-import z from 'zod';
+import { z } from 'zod';
 
 declare namespace __export__cdk {
     export {
@@ -25,6 +26,9 @@ declare namespace __export__cdk {
     }
 }
 export { __export__cdk }
+
+// @public
+export const addCfnResourceDependency: (source: CfnResource, target: CfnResource) => void;
 
 // @public
 export abstract class AmplifyError<T extends string = string> extends Error {
@@ -206,16 +210,8 @@ export class PackageJsonReader {
 export const packageJsonSchema: z.ZodObject<{
     name: z.ZodOptional<z.ZodString>;
     version: z.ZodOptional<z.ZodString>;
-    type: z.ZodOptional<z.ZodUnion<[z.ZodLiteral<"module">, z.ZodLiteral<"commonjs">]>>;
-}, "strip", z.ZodTypeAny, {
-    name?: string | undefined;
-    type?: "module" | "commonjs" | undefined;
-    version?: string | undefined;
-}, {
-    name?: string | undefined;
-    type?: "module" | "commonjs" | undefined;
-    version?: string | undefined;
-}>;
+    type: z.ZodOptional<z.ZodUnion<readonly [z.ZodLiteral<"module">, z.ZodLiteral<"commonjs">]>>;
+}, z.core.$strip>;
 
 // @public
 export class ParameterPathConversions {
@@ -252,228 +248,46 @@ export const telemetryPayloadSchema: z.ZodObject<{
         localProjectId: z.ZodString;
         accountId: z.ZodOptional<z.ZodString>;
         awsRegion: z.ZodOptional<z.ZodString>;
-    }, "strip", z.ZodTypeAny, {
-        payloadVersion: string;
-        sessionUuid: string;
-        timestamp: string;
-        eventId: string;
-        localProjectId: string;
-        accountId?: string | undefined;
-        awsRegion?: string | undefined;
-    }, {
-        payloadVersion: string;
-        sessionUuid: string;
-        timestamp: string;
-        eventId: string;
-        localProjectId: string;
-        accountId?: string | undefined;
-        awsRegion?: string | undefined;
-    }>;
+    }, z.core.$strip>;
     event: z.ZodObject<{
-        state: z.ZodEnum<["ABORTED", "FAILED", "SUCCEEDED"]>;
-        command: z.ZodObject<{
-            path: z.ZodArray<z.ZodString, "many">;
-            parameters: z.ZodArray<z.ZodString, "many">;
-        }, "strip", z.ZodTypeAny, {
-            path: string[];
-            parameters: string[];
-        }, {
-            path: string[];
-            parameters: string[];
+        state: z.ZodEnum<{
+            FAILED: "FAILED";
+            SUCCEEDED: "SUCCEEDED";
+            ABORTED: "ABORTED";
         }>;
-    }, "strip", z.ZodTypeAny, {
-        state: "FAILED" | "SUCCEEDED" | "ABORTED";
-        command: {
-            path: string[];
-            parameters: string[];
-        };
-    }, {
-        state: "FAILED" | "SUCCEEDED" | "ABORTED";
-        command: {
-            path: string[];
-            parameters: string[];
-        };
-    }>;
+        command: z.ZodObject<{
+            path: z.ZodArray<z.ZodString>;
+            parameters: z.ZodArray<z.ZodString>;
+        }, z.core.$strip>;
+    }, z.core.$strip>;
     environment: z.ZodObject<{
         os: z.ZodObject<{
             platform: z.ZodString;
             release: z.ZodString;
-        }, "strip", z.ZodTypeAny, {
-            platform: string;
-            release: string;
-        }, {
-            platform: string;
-            release: string;
-        }>;
+        }, z.core.$strip>;
         shell: z.ZodString;
         npmUserAgent: z.ZodString;
         ci: z.ZodBoolean;
         memory: z.ZodObject<{
             total: z.ZodNumber;
             free: z.ZodNumber;
-        }, "strip", z.ZodTypeAny, {
-            total: number;
-            free: number;
-        }, {
-            total: number;
-            free: number;
-        }>;
-    }, "strip", z.ZodTypeAny, {
-        os: {
-            platform: string;
-            release: string;
-        };
-        shell: string;
-        npmUserAgent: string;
-        ci: boolean;
-        memory: {
-            total: number;
-            free: number;
-        };
-    }, {
-        os: {
-            platform: string;
-            release: string;
-        };
-        shell: string;
-        npmUserAgent: string;
-        ci: boolean;
-        memory: {
-            total: number;
-            free: number;
-        };
-    }>;
+        }, z.core.$strip>;
+    }, z.core.$strip>;
     project: z.ZodObject<{
         dependencies: z.ZodOptional<z.ZodArray<z.ZodObject<{
             name: z.ZodString;
             version: z.ZodString;
-        }, "strip", z.ZodTypeAny, {
-            name: string;
-            version: string;
-        }, {
-            name: string;
-            version: string;
-        }>, "many">>;
-    }, "strip", z.ZodTypeAny, {
-        dependencies?: {
-            name: string;
-            version: string;
-        }[] | undefined;
-    }, {
-        dependencies?: {
-            name: string;
-            version: string;
-        }[] | undefined;
-    }>;
+        }, z.core.$strip>>>;
+    }, z.core.$strip>;
     latency: z.ZodObject<{
         total: z.ZodNumber;
         init: z.ZodOptional<z.ZodNumber>;
         synthesis: z.ZodOptional<z.ZodNumber>;
         deployment: z.ZodOptional<z.ZodNumber>;
         hotSwap: z.ZodOptional<z.ZodNumber>;
-    }, "strip", z.ZodTypeAny, {
-        total: number;
-        init?: number | undefined;
-        synthesis?: number | undefined;
-        deployment?: number | undefined;
-        hotSwap?: number | undefined;
-    }, {
-        total: number;
-        init?: number | undefined;
-        synthesis?: number | undefined;
-        deployment?: number | undefined;
-        hotSwap?: number | undefined;
-    }>;
-    error: z.ZodOptional<z.ZodType<ErrorDetails, z.ZodTypeDef, ErrorDetails>>;
-}, "strip", z.ZodTypeAny, {
-    identifiers: {
-        payloadVersion: string;
-        sessionUuid: string;
-        timestamp: string;
-        eventId: string;
-        localProjectId: string;
-        accountId?: string | undefined;
-        awsRegion?: string | undefined;
-    };
-    event: {
-        state: "FAILED" | "SUCCEEDED" | "ABORTED";
-        command: {
-            path: string[];
-            parameters: string[];
-        };
-    };
-    environment: {
-        os: {
-            platform: string;
-            release: string;
-        };
-        shell: string;
-        npmUserAgent: string;
-        ci: boolean;
-        memory: {
-            total: number;
-            free: number;
-        };
-    };
-    project: {
-        dependencies?: {
-            name: string;
-            version: string;
-        }[] | undefined;
-    };
-    latency: {
-        total: number;
-        init?: number | undefined;
-        synthesis?: number | undefined;
-        deployment?: number | undefined;
-        hotSwap?: number | undefined;
-    };
-    error?: ErrorDetails | undefined;
-}, {
-    identifiers: {
-        payloadVersion: string;
-        sessionUuid: string;
-        timestamp: string;
-        eventId: string;
-        localProjectId: string;
-        accountId?: string | undefined;
-        awsRegion?: string | undefined;
-    };
-    event: {
-        state: "FAILED" | "SUCCEEDED" | "ABORTED";
-        command: {
-            path: string[];
-            parameters: string[];
-        };
-    };
-    environment: {
-        os: {
-            platform: string;
-            release: string;
-        };
-        shell: string;
-        npmUserAgent: string;
-        ci: boolean;
-        memory: {
-            total: number;
-            free: number;
-        };
-    };
-    project: {
-        dependencies?: {
-            name: string;
-            version: string;
-        }[] | undefined;
-    };
-    latency: {
-        total: number;
-        init?: number | undefined;
-        synthesis?: number | undefined;
-        deployment?: number | undefined;
-        hotSwap?: number | undefined;
-    };
-    error?: ErrorDetails | undefined;
-}>;
+    }, z.core.$strip>;
+    error: z.ZodOptional<z.ZodType<ErrorDetails, unknown, z.core.$ZodTypeInternals<ErrorDetails, unknown>>>;
+}, z.core.$strip>;
 
 // @public
 export const telemetrySpanAttributeCountLimit = 1000;
