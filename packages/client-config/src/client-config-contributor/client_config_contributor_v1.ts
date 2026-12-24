@@ -3,6 +3,7 @@ import {
   type BucketOutput,
   UnifiedBackendOutput,
   authOutputKey,
+  bucketSchema,
   customOutputKey,
   graphqlOutputKey,
   storageOutputKey,
@@ -18,6 +19,8 @@ import {
 } from '../client-config-types/client_config.js';
 import { ModelIntrospectionSchemaAdapter } from '../model_introspection_schema_adapter.js';
 import { AwsAppsyncAuthorizationType } from '../client-config-schema/client_config_v1.1.js';
+import { AmplifyFault } from '@aws-amplify/platform-core';
+import { z } from 'zod';
 
 // All categories client config contributors are included here to mildly enforce them using
 // the same schema (version and other types)
@@ -669,6 +672,29 @@ export class DataClientConfigContributor implements ClientConfigContributor {
 }
 
 /**
+ * Parse the `buckets` storage output.
+ * The producer (backend-storage) appends one JSON string per bucket to a list,
+ * and the list itself is stored as a JSON string, so the value is a JSON array of JSON strings.
+ */
+const parseBucketsOutput = (buckets: string | undefined): BucketOutput[] => {
+  try {
+    return z
+      .array(z.string())
+      .parse(JSON.parse(buckets ?? '[]'))
+      .map((bucket) => bucketSchema.parse(JSON.parse(bucket)));
+  } catch (error) {
+    throw new AmplifyFault(
+      'InvalidStorageBucketsOutputFault',
+      {
+        message: 'Failed to parse the storage buckets output.',
+        details: error instanceof Error ? error.message : String(error),
+      },
+      error instanceof Error ? error : undefined,
+    );
+  }
+};
+
+/**
  * Translator for the Storage portion of ClientConfig in V1.2
  */
 // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -683,9 +709,7 @@ export class StorageClientConfigContributor implements ClientConfigContributor {
       return {};
     }
     const config: Partial<clientConfigTypesV1_2.AWSAmplifyBackendOutputs> = {};
-    const buckets: BucketOutput[] = JSON.parse(
-      storageOutput.payload.buckets ?? '[]',
-    ).map((b: string) => JSON.parse(b));
+    const buckets = parseBucketsOutput(storageOutput.payload.buckets);
     config.storage = {
       aws_region: storageOutput.payload.storageRegion,
       bucket_name: storageOutput.payload.bucketName,
@@ -716,9 +740,7 @@ export class StorageClientConfigContributorV1_1 implements ClientConfigContribut
       return {};
     }
     const config: Partial<clientConfigTypesV1_1.AWSAmplifyBackendOutputs> = {};
-    const buckets: BucketOutput[] = JSON.parse(
-      storageOutput.payload.buckets ?? '[]',
-    ).map((b: string) => JSON.parse(b));
+    const buckets = parseBucketsOutput(storageOutput.payload.buckets);
     config.storage = {
       aws_region: storageOutput.payload.storageRegion,
       bucket_name: storageOutput.payload.bucketName,
