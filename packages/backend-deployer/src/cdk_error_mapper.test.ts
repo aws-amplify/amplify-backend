@@ -596,6 +596,24 @@ void describe('AppSync API key not found error', () => {
     assert.match(error.message, /da2-abcdefghijklmnopqrstuvwxyz/);
   });
 
+  void it('maps the error when it comes from a sandbox hotswap deployment', () => {
+    // Text captured from a real sandbox redeploy after the API key was deleted.
+    // The hotswap path adds the service name in brackets before the SDK message.
+    const sdkError = new Error('[appsync] API key not found: da2-1234567890');
+    sdkError.name = 'NotFoundException';
+    const toolkitError = ToolkitError.withCause(
+      'DeployStackFailed',
+      '❌  amplify-app-user-sandbox-abc failed: NotFoundException: [appsync] API key not found: da2-1234567890',
+      sdkError,
+    );
+    const error = cdkErrorMapper.getAmplifyError(toolkitError);
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.equal(
+      error.message,
+      'The AppSync API key da2-1234567890 used by this deployment no longer exists.',
+    );
+  });
+
   void it('does not match NotFoundException errors for other resources', () => {
     const error = cdkErrorMapper.getAmplifyError(
       new Error(
