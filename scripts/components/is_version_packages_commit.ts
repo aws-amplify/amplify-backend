@@ -1,5 +1,16 @@
-import { PushEvent } from '@octokit/webhooks-types';
 import { readFile } from 'fs/promises';
+
+/**
+ * The subset of the GitHub push event payload that this script reads.
+ *
+ * See https://docs.github.com/en/webhooks/webhook-events-and-payloads#push
+ */
+type PushEvent = {
+  commits: Array<{
+    author: { name: string };
+    message: string;
+  }>;
+};
 
 /**
  * Reads the GitHub event using the GITHUB_EVENT_PATH environment variable.
