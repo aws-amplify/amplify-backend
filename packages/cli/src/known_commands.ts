@@ -79,6 +79,7 @@ export const knownCommands: KnownCommand = {
         'profile',
         'once',
         'express',
+        'skip-type-check',
         'stream-function-logs',
         'logs-filter',
         'logs-out-file',
@@ -108,6 +109,7 @@ export const knownCommands: KnownCommand = {
         'outputs-out-dir',
         'outputs-version',
         'outputs-format',
+        'skip-type-check',
       ],
     },
     deploy: {

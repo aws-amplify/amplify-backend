@@ -300,7 +300,7 @@ export class FileWatchingSandbox extends EventEmitter implements Sandbox {
           await this.backendIdSandboxResolver(options.identifier),
           // It's important to pass this as callback so that debounce does
           // not reset tracker prematurely
-          this.shouldValidateAppSources,
+          options.skipTypeCheck ? () => false : this.shouldValidateAppSources,
           options.express,
         );
         const data: DeepPartial<TelemetryPayload> = {

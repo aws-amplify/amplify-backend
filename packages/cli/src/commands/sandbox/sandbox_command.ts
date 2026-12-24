@@ -35,6 +35,7 @@ export type SandboxCommandOptionsKebabCase = ArgumentsKebabCase<
     logsFilter: string[] | undefined;
     logsOutFile: string | undefined;
     express: boolean | undefined;
+    skipTypeCheck: boolean | undefined;
   } & SandboxCommandGlobalOptions
 >;
 
@@ -158,6 +159,7 @@ export class SandboxCommand implements CommandModule<
       watchForChanges: !args.once,
       functionStreamingOptions,
       express: args.express,
+      skipTypeCheck: args.skipTypeCheck,
     });
     process.once('SIGINT', () => void this.sigIntHandler());
   };
@@ -235,6 +237,12 @@ export class SandboxCommand implements CommandModule<
         .option('express', {
           describe:
             'Deploy using CloudFormation/CDK Express mode for faster sandbox deployments',
+          boolean: true,
+          global: false,
+        })
+        .option('skip-type-check', {
+          describe:
+            'Skip the TypeScript type check of backend sources before deployment. Type errors are not reported and may surface later as synthesis or runtime errors',
           boolean: true,
           global: false,
         })

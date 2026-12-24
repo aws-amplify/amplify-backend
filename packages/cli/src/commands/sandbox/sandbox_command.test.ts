@@ -139,6 +139,21 @@ void describe('sandbox command', () => {
     assert.ok(!sandboxStartMock.mock.calls[0].arguments[0].express);
   });
 
+  void it('starts sandbox with type checking skipped when --skip-type-check is provided', async () => {
+    await commandRunner.runCommand('sandbox --skip-type-check');
+    assert.equal(sandboxStartMock.mock.callCount(), 1);
+    assert.strictEqual(
+      sandboxStartMock.mock.calls[0].arguments[0].skipTypeCheck,
+      true,
+    );
+  });
+
+  void it('does not skip type checking by default', async () => {
+    await commandRunner.runCommand('sandbox');
+    assert.equal(sandboxStartMock.mock.callCount(), 1);
+    assert.ok(!sandboxStartMock.mock.calls[0].arguments[0].skipTypeCheck);
+  });
+
   void it('throws AmplifyUserError if invalid identifier is provided', async () => {
     const invalidIdentifier = 'invalid@';
     await assert.rejects(
@@ -166,6 +181,7 @@ void describe('sandbox command', () => {
     assert.match(output, /--outputs-out-dir/);
     assert.match(output, /--once/);
     assert.match(output, /--express/);
+    assert.match(output, /--skip-type-check/);
     assert.match(output, /--stream-function-logs/);
     assert.match(output, /--logs-filter/);
     assert.match(output, /--logs-out-file/);
