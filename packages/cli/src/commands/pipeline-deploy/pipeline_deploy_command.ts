@@ -22,6 +22,7 @@ type PipelineDeployCommandOptionsCamelCase = {
   outputsFormat: ClientConfigFormat | undefined;
   outputsVersion: string;
   outputsOutDir?: string;
+  skipTypeCheck?: boolean;
 };
 
 /**
@@ -76,7 +77,7 @@ export class PipelineDeployCommand implements CommandModule<
       type: 'branch',
     };
     await this.backendDeployer.deploy(backendId, {
-      validateAppSources: true,
+      validateAppSources: !args.skipTypeCheck,
     });
     await this.clientConfigGenerator.generateClientConfigToFile(
       backendId,
@@ -120,6 +121,12 @@ export class PipelineDeployCommand implements CommandModule<
         type: 'string',
         array: false,
         choices: Object.values(ClientConfigFormat),
+      })
+      .option('skip-type-check', {
+        describe:
+          'Skip the TypeScript type check of backend sources before deployment. Type errors are not reported and may surface later as synthesis or runtime errors',
+        type: 'boolean',
+        array: false,
       })
       .check(async (argv) => {
         if (argv['branch'].length === 0 || argv['app-id'].length === 0) {

@@ -482,6 +482,63 @@ void describe('Sandbox using local project name resolver', () => {
     ]);
   });
 
+  void it('skips type checking at start when skipTypeCheck is set', async () => {
+    // using this file's dir, mocking a glob search appears to be impossible
+    const testDir = path.dirname(fileURLToPath(new URL(import.meta.url)));
+
+    ({ sandboxInstance, fileChangeEventCallback } = await setupAndStartSandbox(
+      {
+        executor: sandboxExecutor,
+        ssmClient: ssmClientMock,
+        functionsLogStreamer:
+          functionsLogStreamerMock as unknown as LambdaFunctionLogStreamer,
+      },
+      {
+        dir: testDir,
+        exclude: ['exclude1', 'exclude2'],
+        skipTypeCheck: true,
+      },
+      false,
+    ));
+
+    assert.strictEqual(backendDeployerDeployMock.mock.callCount(), 1);
+    assert.deepEqual(backendDeployerDeployMock.mock.calls[0].arguments, [
+      testSandboxBackendId,
+      {
+        secretLastUpdated: newlyUpdatedSecretItem.lastUpdated,
+        validateAppSources: false,
+      },
+    ]);
+  });
+
+  void it('skips type checking on typescript file changes when skipTypeCheck is set', async () => {
+    ({ sandboxInstance, fileChangeEventCallback } = await setupAndStartSandbox(
+      {
+        executor: sandboxExecutor,
+        ssmClient: ssmClientMock,
+        functionsLogStreamer:
+          functionsLogStreamerMock as unknown as LambdaFunctionLogStreamer,
+      },
+      {
+        dir: 'testDir',
+        exclude: ['exclude1', 'exclude2'],
+        skipTypeCheck: true,
+      },
+    ));
+    await fileChangeEventCallback(null, [
+      { type: 'update', path: 'foo/test1.ts' },
+    ]);
+
+    assert.strictEqual(backendDeployerDeployMock.mock.callCount(), 1);
+    assert.deepEqual(backendDeployerDeployMock.mock.calls[0].arguments, [
+      testSandboxBackendId,
+      {
+        secretLastUpdated: newlyUpdatedSecretItem.lastUpdated,
+        validateAppSources: false,
+      },
+    ]);
+  });
+
   void it('calls BackendDeployer once when a file change is present', async () => {
     ({ sandboxInstance, fileChangeEventCallback } = await setupAndStartSandbox(
       {
