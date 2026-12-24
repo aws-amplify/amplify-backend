@@ -2,9 +2,6 @@
 '@aws-amplify/backend-output-schemas': major
 '@aws-amplify/platform-core': major
 '@aws-amplify/cli-core': major
-'@aws-amplify/backend-cli': minor
-'@aws-amplify/client-config': minor
-'@aws-amplify/deployed-backend-client': minor
 ---
 
 Upgrade zod from 3.25.17 to ^4.6.6.

@@ -413,6 +413,49 @@ void describe('compatibility with outputs written by the zod 3 release', () => {
     );
   });
 
+  const requiredPayloadFieldsByOutputKey: Record<string, string[]> = {
+    'AWS::Amplify::Custom': ['customOutputs'],
+    'AWS::Amplify::Function': ['definedFunctions'],
+    'AWS::Amplify::GraphQL': [
+      'awsAppsyncRegion',
+      'awsAppsyncApiEndpoint',
+      'awsAppsyncAuthenticationType',
+      'awsAppsyncApiId',
+      'amplifyApiModelSchemaS3Uri',
+    ],
+    'AWS::Amplify::Storage': ['bucketName', 'storageRegion'],
+    'AWS::Amplify::Platform': ['deploymentType', 'region'],
+    'AWS::Amplify::AI::Conversation': ['definedConversationHandlers'],
+  };
+
+  for (const [outputKey, requiredFields] of Object.entries(
+    requiredPayloadFieldsByOutputKey,
+  )) {
+    void it(`rejects an empty ${outputKey} payload with the same issue paths`, () => {
+      assert.deepStrictEqual(
+        issuePaths(() =>
+          unifiedBackendOutputSchema.parse({
+            [outputKey]: { version: '1', payload: {} },
+          }),
+        ),
+        requiredFields.map((field) => `${outputKey}.payload.${field}`),
+      );
+    });
+  }
+
+  void it('parses an AI conversation output to the same value as the zod 3 release', () => {
+    const aiConversationOutput = {
+      'AWS::Amplify::AI::Conversation': {
+        version: '1',
+        payload: { definedConversationHandlers: '["chatHandler"]' },
+      },
+    };
+    assert.deepStrictEqual(
+      unifiedBackendOutputSchema.parse(aiConversationOutput),
+      aiConversationOutput,
+    );
+  });
+
   void it('rejects a payload value that is not a string', () => {
     assert.deepStrictEqual(
       issuePaths(() =>
