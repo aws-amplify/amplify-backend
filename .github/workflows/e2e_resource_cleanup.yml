@@ -17,7 +17,21 @@ jobs:
       # will finish running other clen up matrices even if one fails
       fail-fast: false
       matrix:
-        region: [us-west-2, us-east-1, ca-central-1, eu-central-1]
+        region:
+          [
+            us-west-2,
+            us-east-1,
+            us-east-2,
+            ca-central-1,
+            eu-central-1,
+            eu-west-2,
+            ap-northeast-1,
+            ap-northeast-2,
+            ap-northeast-3,
+            ap-south-1,
+            ap-southeast-1,
+            ap-southeast-2,
+          ]
         testAccount: ${{ fromJson(vars.E2E_TEST_ACCOUNTS) }}
     env:
       AWS_REGION: ${{ matrix.region }}
@@ -25,10 +39,10 @@ jobs:
       - uses: actions/checkout@0ad4b8fadaa221de15dcec353f45205ec38ea70b # version 4.1.4
       - uses: ./.github/actions/setup_node
         with:
-          node-version: 18
+          node-version: 22
       - uses: ./.github/actions/install_with_cache
         with:
-          node-version: 18
+          node-version: 22
           cdk-lib-version: FROM_PACKAGE_LOCK
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # version 4.0.2

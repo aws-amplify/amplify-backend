@@ -20,40 +20,40 @@ void describe('Sparse matrix generator', () => {
     assert.deepStrictEqual(matrix, {
       include: [
         {
-          displayNames: 'test3.test.ts test2.test.ts',
+          displayNames: 'test1.test.ts test2.test.ts',
           dimension1: 'dim1val1',
           dimension2: 'dim2val1',
-          testPaths: `${testDirectory}/test3.test.ts ${testDirectory}/test2.test.ts`,
+          testPaths: `${testDirectory}/test1.test.ts ${testDirectory}/test2.test.ts`,
         },
         {
-          displayNames: 'test3.test.ts test2.test.ts',
+          displayNames: 'test1.test.ts test2.test.ts',
           dimension1: 'dim1val2',
           dimension2: 'dim2val2',
-          testPaths: `${testDirectory}/test3.test.ts ${testDirectory}/test2.test.ts`,
+          testPaths: `${testDirectory}/test1.test.ts ${testDirectory}/test2.test.ts`,
         },
         {
-          displayNames: 'test3.test.ts test2.test.ts',
+          displayNames: 'test1.test.ts test2.test.ts',
           dimension1: 'dim1,val3',
           dimension2: 'dim2val1',
-          testPaths: `${testDirectory}/test3.test.ts ${testDirectory}/test2.test.ts`,
+          testPaths: `${testDirectory}/test1.test.ts ${testDirectory}/test2.test.ts`,
         },
         {
-          displayNames: 'test1.test.ts',
+          displayNames: 'test3.test.ts',
           dimension1: 'dim1val1',
           dimension2: 'dim2val1',
-          testPaths: `${testDirectory}/test1.test.ts`,
+          testPaths: `${testDirectory}/test3.test.ts`,
         },
         {
-          displayNames: 'test1.test.ts',
+          displayNames: 'test3.test.ts',
           dimension1: 'dim1val2',
           dimension2: 'dim2val2',
-          testPaths: `${testDirectory}/test1.test.ts`,
+          testPaths: `${testDirectory}/test3.test.ts`,
         },
         {
-          displayNames: 'test1.test.ts',
+          displayNames: 'test3.test.ts',
           dimension1: 'dim1,val3',
           dimension2: 'dim2val1',
-          testPaths: `${testDirectory}/test1.test.ts`,
+          testPaths: `${testDirectory}/test3.test.ts`,
         },
       ],
     });

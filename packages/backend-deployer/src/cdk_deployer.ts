@@ -143,15 +143,24 @@ export class CDKDeployer implements BackendDeployer {
 
     // Perform actual deployment. CFN or hotswap
     const deployStartTime = Date.now();
+    const isSandbox = backendId.type === 'sandbox';
     try {
       await this.cdkToolkit.deploy(synthAssembly!, {
         stacks: {
           strategy: StackSelectionStrategy.ALL_STACKS,
         },
-        deploymentMethod:
-          backendId.type === 'sandbox'
-            ? { method: 'hotswap', fallback: { method: 'direct' } }
-            : { method: 'direct' },
+        deploymentMethod: isSandbox
+          ? { method: 'hotswap', fallback: { method: 'direct' } }
+          : { method: 'direct' },
+        // Defensively keep the sandbox hotswap fallback on CloudFormation standard
+        // mode with rollback enabled. A prior toolkit-lib version forced the
+        // fallback into express mode with rollback disabled, which left failed
+        // sandbox deploys stuck in UPDATE_FAILED with no recovery. Setting rollback
+        // explicitly keeps the behavior correct even if the toolkit-lib pin drifts
+        // back into that window.
+        ...(isSandbox ? { rollback: true } : {}),
+        // Opt-in Express mode is only wired for sandbox deployments.
+        ...(isSandbox && deployProps?.express ? { express: true } : {}),
       });
     } catch (error) {
       await this.ioHost.notify({
@@ -221,7 +230,7 @@ export class CDKDeployer implements BackendDeployer {
   };
 
   /**
-   * Build cloud executable from dynamically importing the cdk ts file, i.e. backend.ts
+   * Build cloud executable from dynamically importing the cdk ts file, i.e. backend.ts or hosting.ts
    */
   private getCdkCloudAssembly = (
     backendId: BackendIdentifier,
