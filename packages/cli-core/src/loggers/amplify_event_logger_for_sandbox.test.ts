@@ -57,6 +57,38 @@ void describe('amplify sandbox event logging', () => {
     );
   });
 
+  void it('prints Amplify-owned synth warnings as warnings', async () => {
+    const amplifyWarning =
+      "[warn at /amplify-app/function/sayHello-lambda] Function 'sayHello' uses Node.js 20. Node.js 20 has reached end of life. [ack: @aws-amplify/backend-function:endOfLifeRuntime]";
+    await classUnderTest.notify({
+      code: 'CDK_ASSEMBLY_W9999',
+      action: 'synth',
+      level: 'warn',
+      message: amplifyWarning,
+      time: new Date(),
+      data: undefined,
+    } as unknown as AmplifyIoHostEventMessage<unknown>);
+
+    assert.deepStrictEqual(
+      printerLogMock.mock.calls.map((call) => call.arguments),
+      [[amplifyWarning, LogLevel.WARN]],
+    );
+  });
+
+  void it('does not print synth warnings from other libraries', async () => {
+    await classUnderTest.notify({
+      code: 'CDK_ASSEMBLY_W9999',
+      action: 'synth',
+      level: 'warn',
+      message:
+        '[warn at /amplify-app/data] The API x is deprecated [ack: @aws-cdk/core:Deprecated]',
+      time: new Date(),
+      data: undefined,
+    } as unknown as AmplifyIoHostEventMessage<unknown>);
+
+    assert.strictEqual(printerLogMock.mock.callCount(), 0);
+  });
+
   void it('generates correct events when customer updated amplify outputs and nothing else', async () => {
     for (const event of updateAmplifyOutputsCdkEvents) {
       await classUnderTest.notify(
