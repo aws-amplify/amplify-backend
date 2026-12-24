@@ -12,8 +12,6 @@ import { randomUUID } from 'crypto';
 import { generateClientConfig } from '@aws-amplify/client-config';
 import { AmplifyAuthCredentialsFactory } from '../amplify_auth_credentials_factory.js';
 import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
-import { SemVer } from 'semver';
-import crypto from 'node:crypto';
 import {
   ApolloClient,
   ApolloLink,
@@ -35,17 +33,6 @@ import { fileURLToPath } from 'url';
 import * as bedrock from '@aws-sdk/client-bedrock-runtime';
 import { e2eToolingClientConfig } from '../e2e_tooling_client_config.js';
 import { runWithRetry } from '../retry.js';
-
-// TODO: this is a work around
-// it seems like as of amplify v6 , some of the code only runs in the browser ...
-// see https://github.com/aws-amplify/amplify-js/issues/12751
-if (process.versions.node) {
-  // node >= 20 now exposes crypto by default. This workaround is not needed: https://github.com/nodejs/node/pull/42083
-  if (new SemVer(process.versions.node).major < 20) {
-    // @ts-expect-error altering typing for global to make compiler happy is not worth the effort assuming this is temporary workaround
-    globalThis.crypto = crypto;
-  }
-}
 
 type ConversationTurnAppSyncResponse = {
   associatedUserMessageId: string;

@@ -21,19 +21,6 @@ import { AUTH_TYPE, createAuthLink } from 'aws-appsync-auth-link';
 import { AmplifyAuthCredentialsFactory } from '../amplify_auth_credentials_factory.js';
 import { execa, execaSync } from 'execa';
 import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
-import { SemVer } from 'semver';
-import crypto from 'node:crypto';
-
-// TODO: this is a work around - in theory this should be fixed
-// it seems like as of amplify v6 , some of the code only runs in the browser ...
-// see https://github.com/aws-amplify/amplify-js/issues/12751
-if (process.versions.node) {
-  // node >= 20 now exposes crypto by default. This workaround is not needed: https://github.com/nodejs/node/pull/42083
-  if (new SemVer(process.versions.node).major < 20) {
-    // @ts-expect-error altering typing for global to make compiler happy is not worth the effort assuming this is temporary workaround
-    globalThis.crypto = crypto;
-  }
-}
 
 /**
  * Creates test project for seed
