@@ -4,6 +4,7 @@ import {
   CustomClientConfigContributor,
   DataClientConfigContributor,
   StorageClientConfigContributor,
+  StorageClientConfigContributorV1_1,
   VersionContributor,
 } from './client_config_contributor_v1.js';
 import {
@@ -11,6 +12,7 @@ import {
   clientConfigTypesV1_4,
 } from '../client-config-types/client_config.js';
 import assert from 'node:assert';
+import { AmplifyError } from '@aws-amplify/platform-core';
 import {
   UnifiedBackendOutput,
   authOutputKey,
@@ -770,6 +772,196 @@ void describe('storage client config contributor v1', () => {
                   entityidentity: ['read', 'write'],
                 },
               },
+            },
+          ],
+        },
+      },
+    );
+  });
+
+  void it('returns translated config for multiple buckets without paths', () => {
+    const contributor = new StorageClientConfigContributor();
+    const buckets = JSON.stringify([
+      JSON.stringify({
+        name: 'first',
+        bucketName: 'firstBucket',
+        storageRegion: 'us-east-1',
+      }),
+      JSON.stringify({
+        name: 'second',
+        bucketName: 'secondBucket',
+        storageRegion: 'us-west-2',
+      }),
+    ]);
+    assert.deepStrictEqual(
+      contributor.contribute({
+        [storageOutputKey]: {
+          version: '1',
+          payload: {
+            bucketName: 'firstBucket',
+            storageRegion: 'us-east-1',
+            buckets,
+          },
+        },
+      }),
+      {
+        storage: {
+          aws_region: 'us-east-1',
+          bucket_name: 'firstBucket',
+          buckets: [
+            {
+              name: 'first',
+              bucket_name: 'firstBucket',
+              aws_region: 'us-east-1',
+              paths: undefined,
+            },
+            {
+              name: 'second',
+              bucket_name: 'secondBucket',
+              aws_region: 'us-west-2',
+              paths: undefined,
+            },
+          ],
+        },
+      },
+    );
+  });
+
+  void it('returns an empty buckets list when buckets output is absent', () => {
+    const contributor = new StorageClientConfigContributor();
+    assert.deepStrictEqual(
+      contributor.contribute({
+        [storageOutputKey]: {
+          version: '1',
+          payload: {
+            bucketName: 'testBucketName',
+            storageRegion: 'testRegion',
+          },
+        },
+      }),
+      {
+        storage: {
+          aws_region: 'testRegion',
+          bucket_name: 'testBucketName',
+          buckets: [],
+        },
+      },
+    );
+  });
+
+  const malformedBucketsCases: Array<{ description: string; buckets: string }> =
+    [
+      { description: 'buckets is not valid JSON', buckets: 'not-json' },
+      {
+        description: 'buckets is not an array',
+        buckets: JSON.stringify({ name: 'testName' }),
+      },
+      {
+        description: 'a bucket entry is an object instead of a JSON string',
+        buckets: JSON.stringify([
+          {
+            name: 'testName',
+            bucketName: 'testBucketName',
+            storageRegion: 'testRegion',
+          },
+        ]),
+      },
+      {
+        description: 'a bucket entry is not valid JSON',
+        buckets: JSON.stringify(['{not-json']),
+      },
+      {
+        description: 'a bucket entry is missing a required field',
+        buckets: JSON.stringify([
+          JSON.stringify({ name: 'testName', storageRegion: 'testRegion' }),
+        ]),
+      },
+      {
+        description: 'a bucket entry has an invalid access action',
+        buckets: JSON.stringify([
+          JSON.stringify({
+            name: 'testName',
+            bucketName: 'testBucketName',
+            storageRegion: 'testRegion',
+            paths: {
+              'path/*': {
+                guest: ['fly'],
+                authenticated: [],
+                resource: [],
+              },
+            },
+          }),
+        ]),
+      },
+    ];
+
+  for (const contributor of [
+    new StorageClientConfigContributor(),
+    new StorageClientConfigContributorV1_1(),
+  ]) {
+    for (const { description, buckets } of malformedBucketsCases) {
+      void it(`${contributor.constructor.name} throws a clear error when ${description}`, () => {
+        assert.throws(
+          () =>
+            contributor.contribute({
+              [storageOutputKey]: {
+                version: '1',
+                payload: {
+                  bucketName: 'testBucketName',
+                  storageRegion: 'testRegion',
+                  buckets,
+                },
+              },
+            }),
+          (error: Error) => {
+            assert.ok(AmplifyError.isAmplifyError(error));
+            assert.strictEqual(error.classification, 'FAULT');
+            assert.strictEqual(error.name, 'InvalidStorageBucketsOutputFault');
+            assert.match(error.message, /storage buckets output/);
+            return true;
+          },
+        );
+      });
+    }
+  }
+});
+
+void describe('storage client config contributor v1.1', () => {
+  void it('returns translated config without paths', () => {
+    const contributor = new StorageClientConfigContributorV1_1();
+    const buckets = JSON.stringify([
+      JSON.stringify({
+        name: 'testName',
+        bucketName: 'testBucketName',
+        storageRegion: 'testRegion',
+        paths: {
+          'path/*': {
+            guest: ['get'],
+            authenticated: ['read'],
+          },
+        },
+      }),
+    ]);
+    assert.deepStrictEqual(
+      contributor.contribute({
+        [storageOutputKey]: {
+          version: '1',
+          payload: {
+            bucketName: 'testBucketName',
+            storageRegion: 'testRegion',
+            buckets,
+          },
+        },
+      }),
+      {
+        storage: {
+          aws_region: 'testRegion',
+          bucket_name: 'testBucketName',
+          buckets: [
+            {
+              name: 'testName',
+              bucket_name: 'testBucketName',
+              aws_region: 'testRegion',
             },
           ],
         },

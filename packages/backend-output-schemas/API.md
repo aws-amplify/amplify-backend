@@ -55,6 +55,47 @@ export const backendOutputStackMetadataSchema: z.ZodRecord<z.ZodString, z.ZodObj
 }>>;
 
 // @public (undocumented)
+export type BucketOutput = z.infer<typeof bucketSchema>;
+
+// @public (undocumented)
+export const bucketSchema: z.ZodObject<{
+    name: z.ZodString;
+    bucketName: z.ZodString;
+    storageRegion: z.ZodString;
+    paths: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodIntersection<z.ZodObject<{
+        guest: z.ZodOptional<z.ZodArray<z.ZodEnum<["read", "get", "list", "write", "delete"]>, "many">>;
+        authenticated: z.ZodOptional<z.ZodArray<z.ZodEnum<["read", "get", "list", "write", "delete"]>, "many">>;
+        resource: z.ZodOptional<z.ZodArray<z.ZodEnum<["read", "get", "list", "write", "delete"]>, "many">>;
+    }, "strip", z.ZodTypeAny, {
+        guest?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        authenticated?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        resource?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+    }, {
+        guest?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        authenticated?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        resource?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+    }>, z.ZodRecord<z.ZodString, z.ZodArray<z.ZodEnum<["read", "get", "list", "write", "delete"]>, "many">>>>>;
+}, "strip", z.ZodTypeAny, {
+    name: string;
+    bucketName: string;
+    storageRegion: string;
+    paths?: Record<string, {
+        guest?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        authenticated?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        resource?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+    } & Record<string, ("read" | "get" | "list" | "write" | "delete")[]>> | undefined;
+}, {
+    name: string;
+    bucketName: string;
+    storageRegion: string;
+    paths?: Record<string, {
+        guest?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        authenticated?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+        resource?: ("read" | "get" | "list" | "write" | "delete")[] | undefined;
+    } & Record<string, ("read" | "get" | "list" | "write" | "delete")[]>> | undefined;
+}>;
+
+// @public (undocumented)
 export type CustomOutput = z.infer<typeof versionedCustomOutputSchema>;
 
 // @public
