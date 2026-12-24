@@ -97,17 +97,16 @@ export class CDKDeployer implements BackendDeployer {
     });
 
     // Typescript compilation. For type related errors, we prefer to show errors from TS to customers rather than synth
-    const typeCheckStartTime = Date.now();
-    await this.ioHost.notify({
-      message: `Backend type checks started`,
-      code: 'TS_STARTED',
-      action: 'amplify',
-      time: new Date(),
-      level: 'info',
-      data: undefined,
-    });
-
     if (deployProps?.validateAppSources) {
+      const typeCheckStartTime = Date.now();
+      await this.ioHost.notify({
+        message: `Backend type checks started`,
+        code: 'TS_STARTED',
+        action: 'amplify',
+        time: new Date(),
+        level: 'info',
+        data: undefined,
+      });
       try {
         await this.compileProject(path.dirname(this.backendLocator.locate()));
       } catch (typeError) {

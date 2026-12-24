@@ -181,7 +181,7 @@ void describe('sandbox command', () => {
     assert.match(output, /--outputs-out-dir/);
     assert.match(output, /--once/);
     assert.match(output, /--express/);
-    assert.match(output, /--skip-type-check/);
+    assert.match(output, /--skip-type-check\s/);
     assert.match(output, /--stream-function-logs/);
     assert.match(output, /--logs-filter/);
     assert.match(output, /--logs-out-file/);

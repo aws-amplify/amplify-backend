@@ -137,7 +137,7 @@ void describe('deploy command', () => {
     const output = await getCommandRunner().runCommand(
       'pipeline-deploy --help',
     );
-    assert.match(output, /--skip-type-check/);
+    assert.match(output, /--skip-type-check\s/);
   });
 
   void it('allows --outputs-out-dir argument', async () => {
