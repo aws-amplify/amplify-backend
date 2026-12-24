@@ -57,6 +57,41 @@ void describe('amplify sandbox event logging', () => {
     );
   });
 
+  void it('prints Amplify synth warnings as warnings', async () => {
+    const message =
+      "Function 'myFunc' uses Node.js 20. Node.js 20 has reached end of life.";
+    await classUnderTest.notify({
+      code: 'SYNTH_WARNING',
+      action: 'amplify',
+      level: 'warn',
+      message,
+      time: new Date(),
+      data: undefined,
+    } as unknown as AmplifyIoHostEventMessage<unknown>);
+
+    assert.deepStrictEqual(
+      printerLogMock.mock.calls.map((call) => call.arguments),
+      [[message, LogLevel.WARN]],
+    );
+  });
+
+  void it('does not print the toolkit construct annotation report', async () => {
+    // Message shape sent by @aws-cdk/toolkit-lib 1.49.0 during synth when the
+    // assembly has construct warnings. The report covers warnings from every
+    // library, so it stays hidden; Amplify warnings arrive as SYNTH_WARNING.
+    await classUnderTest.notify({
+      code: 'CDK_TOOLKIT_E9600',
+      action: 'synth',
+      level: 'error',
+      message:
+        "file:/app/amplify/backend.ts:8:63\nWARNING Function 'myFunc' uses Node.js 20. (Construct Annotations)\n   amplify-app-sandbox/function/myFunc-lambda\n   Acknowledge with 'Annotation::@aws-amplify/backend-function:endOfLifeRuntime'\n\nfile:/app/amplify/backend.ts:9:55\nWARNING third party (Construct Annotations)\n   amplify-app-sandbox/function/other\n   Acknowledge with 'Annotation::@aws-cdk/x:y'",
+      time: new Date(),
+      data: undefined,
+    } as unknown as AmplifyIoHostEventMessage<unknown>);
+
+    assert.strictEqual(printerLogMock.mock.callCount(), 0);
+  });
+
   void it('generates correct events when customer updated amplify outputs and nothing else', async () => {
     for (const event of updateAmplifyOutputsCdkEvents) {
       await classUnderTest.notify(
