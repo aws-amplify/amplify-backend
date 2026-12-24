@@ -3,7 +3,7 @@ import {
   NoopSpanProcessor,
   SimpleSpanProcessor,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import { configControllerFactory } from '../config/local_configuration_controller_factory';
 import { TELEMETRY_ENABLED } from './constants';
 import { DefaultTelemetryPayloadExporter } from './telemetry_payload_exporter';
@@ -28,8 +28,8 @@ export class TelemetrySpanProcessorFactory {
     ) {
       return new NoopSpanProcessor();
     }
-    return new SimpleSpanProcessor(
-      new DefaultTelemetryPayloadExporter(dependencies),
-    );
+    return new SimpleSpanProcessor({
+      exporter: new DefaultTelemetryPayloadExporter(dependencies),
+    });
   };
 }

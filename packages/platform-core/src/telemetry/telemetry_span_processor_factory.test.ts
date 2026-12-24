@@ -8,7 +8,7 @@ import {
 import {
   NoopSpanProcessor,
   SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 
 void describe('TelemetrySpanProcessorFactory', () => {
   const configControllerGet = mock.fn((value?: boolean) => value);
