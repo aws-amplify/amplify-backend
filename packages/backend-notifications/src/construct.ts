@@ -523,7 +523,7 @@ export class AmplifyNotifications
       },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: 'ttl',
-      pointInTimeRecovery: true,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
       // Authoritative device store: branch/pipeline deploys RETAIN so a stack
       // teardown never silently drops live device registrations; sandbox deploys
       // DESTROY so ephemeral dev / E2E data is cleaned up on delete.
