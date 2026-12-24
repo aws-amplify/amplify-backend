@@ -38,13 +38,16 @@ const makeEvent = (
   resourcePath: string,
   body: unknown,
   cognitoIdentityId: string | undefined = PRINCIPAL,
+  cognitoAuthenticationType: string | undefined = 'authenticated',
 ): WriteEvent =>
   ({
     body: body === undefined ? undefined : JSON.stringify(body),
     requestContext: {
       resourcePath,
       httpMethod: 'POST',
-      identity: cognitoIdentityId ? { cognitoIdentityId } : {},
+      identity: cognitoIdentityId
+        ? { cognitoIdentityId, cognitoAuthenticationType }
+        : {},
     },
   }) as WriteEvent;
 
@@ -209,6 +212,67 @@ void describe('write handler', () => {
     for (const resolved of [...profileUserAgents, ...ddbUserAgents]) {
       assert.deepStrictEqual(resolved, EXPECTED_USER_AGENT);
     }
+  });
+
+  void it('SECURITY: identify-user from a guest cannot set email or phone (no profile write)', async () => {
+    for (const userProfile of [
+      { email: 'victim@example.com' },
+      { phone: '+15555550100' },
+      { name: 'x', email: 'victim@example.com', phone: '+15555550100' },
+    ]) {
+      profileCommands.length = 0;
+      const res = await handler(
+        makeEvent(
+          '/identify-user',
+          { userProfile },
+          PRINCIPAL,
+          'unauthenticated',
+        ),
+      );
+      assert.strictEqual(res.statusCode, 403);
+      assert.strictEqual(
+        named(profileCommands, 'UpdateProfileCommand').length,
+        0,
+      );
+      assert.strictEqual(
+        named(profileCommands, 'PutProfileObjectCommand').length,
+        0,
+      );
+    }
+  });
+
+  void it('SECURITY: identify-user fails closed when the authentication type is absent', async () => {
+    const event = {
+      body: JSON.stringify({ userProfile: { email: 'victim@example.com' } }),
+      requestContext: {
+        resourcePath: '/identify-user',
+        httpMethod: 'POST',
+        identity: { cognitoIdentityId: PRINCIPAL },
+      },
+    } as WriteEvent;
+    const res = await handler(event);
+    assert.strictEqual(res.statusCode, 403);
+  });
+
+  void it('identify-user: a guest may still set non-contact fields', async () => {
+    const res = await handler(
+      makeEvent(
+        '/identify-user',
+        {
+          userProfile: {
+            name: 'Guest User',
+            customAttributes: { plan: 'free' },
+          },
+        },
+        PRINCIPAL,
+        'unauthenticated',
+      ),
+    );
+    assert.strictEqual(res.statusCode, 200);
+    assert.strictEqual(
+      named(profileCommands, 'UpdateProfileCommand').length,
+      1,
+    );
   });
 
   void it('identify-user: 400 on invalid payload', async () => {
@@ -682,7 +746,10 @@ void describe('inbound user agent propagation', () => {
       requestContext: {
         resourcePath,
         httpMethod: 'POST',
-        identity: { cognitoIdentityId: PRINCIPAL },
+        identity: {
+          cognitoIdentityId: PRINCIPAL,
+          cognitoAuthenticationType: 'authenticated',
+        },
       },
     }) as WriteEvent;
 

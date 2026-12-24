@@ -40,6 +40,8 @@ export type WriteEvent = {
     httpMethod?: string;
     identity?: {
       cognitoIdentityId?: string | null;
+      /** `authenticated` or `unauthenticated`, set by API Gateway for Identity Pool callers. */
+      cognitoAuthenticationType?: string | null;
     };
   };
 };
@@ -56,3 +58,12 @@ export const resolvePrincipal = (event: WriteEvent): string | undefined => {
   }
   return undefined;
 };
+
+/**
+ * True only when API Gateway reports the SigV4 caller as an AUTHENTICATED
+ * Identity Pool identity (`cognitoAuthenticationType === 'authenticated'`).
+ * Guests (`unauthenticated`) and any missing/unknown value are NOT authenticated
+ * (fail closed). Derived from the verified request context, never the body.
+ */
+export const isAuthenticatedCaller = (event: WriteEvent): boolean =>
+  event.requestContext?.identity?.cognitoAuthenticationType === 'authenticated';
