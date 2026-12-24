@@ -257,6 +257,9 @@ export type FunctionBundlingOptions = {
    *
    * Set to false to skip source map generation and reduce the size of the deployed function code.
    *
+   * Lambda reads source maps only when the `NODE_OPTIONS` environment variable includes `--enable-source-maps`.
+   * Without a source map, stack traces point at the bundled output.
+   *
    * Defaults to true.
    */
   sourceMap?: boolean;
