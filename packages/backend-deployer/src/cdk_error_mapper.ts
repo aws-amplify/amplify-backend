@@ -578,7 +578,7 @@ export class CdkErrorMapper {
         'The AppSync API key {apiKeyId} used by this deployment no longer exists.',
       resolutionMessage: `For a sandbox, run ${this.formatter.normalizeAmpxCommand(
         'sandbox delete',
-      )} and then deploy the sandbox again. This deletes the sandbox data. Otherwise, deploy once with the API key authorization mode removed from defineData, then add it back and deploy again to create a new API key.`,
+      )} and then deploy the sandbox again. This deletes the sandbox resources and their data, so back up any data you need first. For other deployments, see https://github.com/aws-amplify/amplify-backend/issues/3044.`,
       errorName: 'AppSyncApiKeyNotFoundError',
       classification: 'ERROR',
     },

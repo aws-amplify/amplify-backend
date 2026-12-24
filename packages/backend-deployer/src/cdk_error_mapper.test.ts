@@ -564,7 +564,7 @@ void describe('AppSync API key not found error', () => {
     );
     // formatterStub returns 'test command' for the normalized ampx command
     assert.match(error.resolution ?? '', /test command/);
-    assert.match(error.resolution ?? '', /defineData/);
+    assert.match(error.resolution ?? '', /issues\/3044/);
   });
 
   void it('maps the error when it is thrown by toolkit-lib', () => {
@@ -584,6 +584,16 @@ void describe('AppSync API key not found error', () => {
     const error = cdkErrorMapper.getAmplifyError(toolkitError);
     assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
     assert.match(error.message, /da2-1234567890/);
+  });
+
+  void it('maps the full message shown in issue 3044, with a full-length key ID', () => {
+    const error = cdkErrorMapper.getAmplifyError(
+      new Error(
+        'ToolkitError: ❌  amplify-app-user-sandbox-abc failed: NotFoundException: API key not found: da2-abcdefghijklmnopqrstuvwxyz',
+      ),
+    );
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.match(error.message, /da2-abcdefghijklmnopqrstuvwxyz/);
   });
 
   void it('does not match NotFoundException errors for other resources', () => {
