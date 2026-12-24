@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { CdkErrorMapper } from './cdk_error_mapper.js';
 import { BackendDeployerOutputFormatter } from './types.js';
 import { EOL } from 'os';
+import { ToolkitError } from '@aws-cdk/toolkit-lib';
 
 const formatterStub: BackendDeployerOutputFormatter = {
   normalizeAmpxCommand: () => 'test command',
@@ -543,6 +544,84 @@ void describe('Node version error per deployment type', () => {
       error.resolution?.includes('Amplify Hosting'),
       'branch resolution must mention Amplify Hosting',
     );
+  });
+});
+
+void describe('AppSync API key not found error', () => {
+  const cdkErrorMapper = new CdkErrorMapper(formatterStub);
+  const apiKeyNotFoundMessage =
+    '❌  amplify-app-user-sandbox-abc failed: NotFoundException: API key not found: da2-1234567890';
+
+  void it('maps the error to a user error that names the missing key', () => {
+    const error = cdkErrorMapper.getAmplifyError(
+      new Error(apiKeyNotFoundMessage),
+    );
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.equal(error.classification, 'ERROR');
+    assert.equal(
+      error.message,
+      'The AppSync API key da2-1234567890 used by this deployment no longer exists.',
+    );
+    // formatterStub returns 'test command' for the normalized ampx command
+    assert.match(error.resolution ?? '', /test command/);
+    assert.match(error.resolution ?? '', /issues\/3044/);
+  });
+
+  void it('maps the error when it is thrown by toolkit-lib', () => {
+    // Same shape as the error toolkit-lib throws when deployStack fails,
+    // including the bold ANSI codes around the stack name.
+    const sdkError = new Error('API key not found: da2-1234567890');
+    sdkError.name = 'NotFoundException';
+    const toolkitError = ToolkitError.withCause(
+      'DeployStackFailed',
+      '❌  ' +
+        '\u001b[1m' +
+        'amplify-app-user-sandbox-abc' +
+        '\u001b[22m' +
+        ' failed: NotFoundException: API key not found: da2-1234567890',
+      sdkError,
+    );
+    const error = cdkErrorMapper.getAmplifyError(toolkitError);
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.match(error.message, /da2-1234567890/);
+  });
+
+  void it('maps the full message shown in issue 3044, with a full-length key ID', () => {
+    const error = cdkErrorMapper.getAmplifyError(
+      new Error(
+        'ToolkitError: ❌  amplify-app-user-sandbox-abc failed: NotFoundException: API key not found: da2-abcdefghijklmnopqrstuvwxyz',
+      ),
+    );
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.match(error.message, /da2-abcdefghijklmnopqrstuvwxyz/);
+  });
+
+  void it('maps the error when it comes from a sandbox hotswap deployment', () => {
+    // Text captured from a real sandbox redeploy after the API key was deleted.
+    // The hotswap path adds the service name in brackets before the SDK message.
+    const sdkError = new Error('[appsync] API key not found: da2-1234567890');
+    sdkError.name = 'NotFoundException';
+    const toolkitError = ToolkitError.withCause(
+      'DeployStackFailed',
+      '❌  amplify-app-user-sandbox-abc failed: NotFoundException: [appsync] API key not found: da2-1234567890',
+      sdkError,
+    );
+    const error = cdkErrorMapper.getAmplifyError(toolkitError);
+    assert.equal(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.equal(
+      error.message,
+      'The AppSync API key da2-1234567890 used by this deployment no longer exists.',
+    );
+  });
+
+  void it('does not match NotFoundException errors for other resources', () => {
+    const error = cdkErrorMapper.getAmplifyError(
+      new Error(
+        '❌  amplify-app-user-sandbox-abc failed: NotFoundException: GraphQL API abc123 not found.',
+      ),
+    );
+    assert.notEqual(error.name, 'AppSyncApiKeyNotFoundError');
+    assert.equal(error.name, 'UnknownFault');
   });
 });
 
