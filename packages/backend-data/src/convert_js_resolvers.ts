@@ -54,6 +54,9 @@ export const convertJsResolverDefinition = (
     return;
   }
 
+  const { cfnResolvers, cfnFunctionConfigurations } =
+    amplifyApi.resources.cfnResources;
+
   for (const resolver of jsResolvers) {
     const functions: string[] = resolver.handlers.map((handler, idx) => {
       const fnName = `Fn_${resolver.typeName}_${resolver.fieldName}_${idx + 1}`;
@@ -74,6 +77,8 @@ export const convertJsResolverDefinition = (
         },
       });
       fn.node.addDependency(amplifyApi);
+      // Expose the function through cfnResources, like the other generated functions.
+      cfnFunctionConfigurations[fnName] = fn;
       return fn.attrFunctionId;
     });
 
@@ -84,7 +89,7 @@ export const convertJsResolverDefinition = (
     const amplifyApiEnvironmentName = isSandboxDeployment
       ? 'NONE'
       : scope.node.tryGetContext(CDKContextKey.BACKEND_NAME);
-    new CfnResolver(scope, resolverName, {
+    const cfnResolver = new CfnResolver(scope, resolverName, {
       apiId: amplifyApi.apiId,
       fieldName: resolver.fieldName,
       typeName: resolver.typeName,
@@ -98,6 +103,9 @@ export const convertJsResolverDefinition = (
       pipelineConfig: {
         functions,
       },
-    }).node.addDependency(amplifyApi);
+    });
+    cfnResolver.node.addDependency(amplifyApi);
+    // Expose the resolver through cfnResources so it can be customized by users.
+    cfnResolvers[resolverName] = cfnResolver;
   }
 };
