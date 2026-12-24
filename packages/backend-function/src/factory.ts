@@ -252,6 +252,17 @@ export type FunctionBundlingOptions = {
    * Defaults to true.
    */
   minify?: boolean;
+  /**
+   * Whether to generate source maps for the function code.
+   *
+   * Set to false to skip source map generation and reduce the size of the deployed function code.
+   *
+   * Lambda reads source maps only when the `NODE_OPTIONS` environment variable includes `--enable-source-maps`.
+   * Without a source map, stack traces point at the bundled output.
+   *
+   * Defaults to true.
+   */
+  sourceMap?: boolean;
 };
 
 export type FunctionLoggingOptions = (
@@ -524,11 +535,16 @@ class FunctionFactory implements ConstructFactory<AmplifyFunction> {
     return {
       ...bundlingDefault,
       minify: this.resolveMinify(this.props.bundling),
+      sourceMap: this.resolveSourceMap(this.props.bundling),
     };
   };
 
   private resolveMinify = (bundling?: FunctionBundlingOptions) => {
     return bundling?.minify === undefined ? true : bundling.minify;
+  };
+
+  private resolveSourceMap = (bundling?: FunctionBundlingOptions) => {
+    return bundling?.sourceMap === undefined ? true : bundling.sourceMap;
   };
 
   private resolveDurableConfig = () => {

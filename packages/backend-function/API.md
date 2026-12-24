@@ -66,6 +66,7 @@ export type FunctionArchitecture = 'x86_64' | 'arm64';
 // @public (undocumented)
 export type FunctionBundlingOptions = {
     minify?: boolean;
+    sourceMap?: boolean;
 };
 
 // @public (undocumented)
