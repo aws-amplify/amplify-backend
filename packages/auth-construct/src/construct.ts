@@ -73,6 +73,7 @@ type IdentityProviderSetupResult = {
   apple?: UserPoolIdentityProviderApple;
   oidc?: UserPoolIdentityProviderOidc[];
   saml?: UserPoolIdentityProviderSaml;
+  domain?: UserPoolDomain;
 };
 type OAuthProviderMapping = {
   facebook: string;
@@ -164,6 +165,11 @@ export class AmplifyAuth
     super(scope, id);
     this.name = props.name ?? '';
     this.domainPrefix = props.loginWith.externalProviders?.domainPrefix;
+    if (props.loginWith.externalProviders?.managedLogin && !this.domainPrefix) {
+      throw new Error(
+        'managedLogin requires a user pool domain. Set externalProviders.domainPrefix.',
+      );
+    }
     // Validate preferredChallenge against enabled authentication methods before setting
     this.validatePreferredChallenge(props);
 
@@ -233,7 +239,13 @@ export class AmplifyAuth
     this.applyUserAuthFlow(userPoolClient, props);
 
     if (props.loginWith.externalProviders?.managedLogin) {
-      this.setupManagedLoginBranding(userPoolClient);
+      const userPoolDomain = this.providerSetupResult.domain;
+      if (!userPoolDomain) {
+        throw new Error(
+          'managedLogin requires a user pool domain. Set externalProviders.domainPrefix.',
+        );
+      }
+      this.setupManagedLoginBranding(userPoolClient, userPoolDomain);
     }
 
     // Identity Pool
@@ -368,7 +380,10 @@ export class AmplifyAuth
    * login for an app client created programmatically: without a style, its
    * managed login pages do not work.
    */
-  private setupManagedLoginBranding = (userPoolClient: UserPoolClient) => {
+  private setupManagedLoginBranding = (
+    userPoolClient: UserPoolClient,
+    userPoolDomain: UserPoolDomain,
+  ) => {
     const branding = new CfnManagedLoginBranding(
       this,
       `${this.name}ManagedLoginBranding`,
@@ -380,12 +395,7 @@ export class AmplifyAuth
     );
     // Styles are assigned to app clients on a domain that already serves
     // managed login, so create the style after the domain.
-    const userPoolDomain = this.userPool.node.tryFindChild(
-      `${this.name}UserPoolDomain`,
-    );
-    if (userPoolDomain) {
-      branding.node.addDependency(userPoolDomain);
-    }
+    branding.node.addDependency(userPoolDomain);
   };
 
   /**
@@ -1110,17 +1120,14 @@ export class AmplifyAuth
 
     // Always generate a domain prefix if external provider is configured
     if (this.domainPrefix) {
-      this.userPool.addDomain(`${this.name}UserPoolDomain`, {
+      result.domain = this.userPool.addDomain(`${this.name}UserPoolDomain`, {
         cognitoDomain: { domainPrefix: this.domainPrefix },
-        // Leave the branding version unset when managedLogin is omitted, so a
-        // domain someone switched to managed login outside Amplify is not
-        // reverted. An explicit `false` switches the domain back to the hosted UI.
-        managedLoginVersion:
-          external.managedLogin === undefined
-            ? undefined
-            : external.managedLogin
-              ? ManagedLoginVersion.NEWER_MANAGED_LOGIN
-              : ManagedLoginVersion.CLASSIC_HOSTED_UI,
+        // Always set the version. The branding style exists only while
+        // managedLogin is true, so when the option is false or removed the
+        // domain must go back to the hosted UI, which needs no style.
+        managedLoginVersion: external.managedLogin
+          ? ManagedLoginVersion.NEWER_MANAGED_LOGIN
+          : ManagedLoginVersion.CLASSIC_HOSTED_UI,
       });
     } else {
       throw new Error(
