@@ -369,6 +369,33 @@ void describe('sandbox command', () => {
     );
   });
 
+  void it('sets a non-zero exit code when the deployment fails with --once flag', async (contextual) => {
+    const originalExitCode = process.exitCode;
+    contextual.after(() => {
+      process.exitCode = originalExitCode;
+      // sandbox is a singleton, do not leak the listener into other tests
+      sandbox.removeAllListeners('failedDeployment');
+    });
+    sandboxStartMock.mock.mockImplementationOnce(async () => {
+      sandbox.emit('failedDeployment', new Error('deployment failed'));
+    });
+    await commandRunner.runCommand('sandbox --once');
+    assert.strictEqual(process.exitCode, 1);
+  });
+
+  void it('does not set exit code when the deployment fails in watch mode', async (contextual) => {
+    const originalExitCode = process.exitCode;
+    contextual.after(() => {
+      process.exitCode = originalExitCode;
+    });
+    process.exitCode = undefined;
+    sandboxStartMock.mock.mockImplementationOnce(async () => {
+      sandbox.emit('failedDeployment', new Error('deployment failed'));
+    });
+    await commandRunner.runCommand('sandbox');
+    assert.strictEqual(process.exitCode, undefined);
+  });
+
   void it('--once flag is mutually exclusive with dir-to-watch, exclude and stream-function-logs', async () => {
     assert.match(
       await commandRunner.runCommand(
