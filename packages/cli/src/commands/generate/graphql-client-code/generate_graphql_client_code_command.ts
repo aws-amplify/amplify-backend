@@ -15,6 +15,8 @@ import {
   GenerateModelsOptions,
 } from '@aws-amplify/model-generator';
 import { ArgumentsKebabCase } from '../../../kebab_case.js';
+import { LogLevel, format as cliFormat, printer } from '@aws-amplify/cli-core';
+import { EOL } from 'os';
 
 type GenerateOptions =
   | GenerateGraphqlCodegenOptions
@@ -103,7 +105,19 @@ export class GenerateGraphqlClientCodeCommand implements CommandModule<
       ...formatParams,
     } as unknown as InvokeGenerateApiCodeProps);
 
-    await result.writeToDirectory(out);
+    const { filesWritten } = await result.writeToDirectory(out);
+    if (filesWritten.length === 0) {
+      printer.log(
+        `No files were generated in ${out}. Check the --format and target options with ${cliFormat.normalizeAmpxCommand('generate graphql-client-code --help')}.`,
+        LogLevel.WARN,
+      );
+      return;
+    }
+    printer.log(
+      `Generated ${filesWritten.length} file(s):${EOL}${filesWritten
+        .map((file) => cliFormat.indent(file))
+        .join(EOL)}`,
+    );
   };
 
   /**
