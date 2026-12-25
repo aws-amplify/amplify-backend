@@ -374,6 +374,27 @@ export type ExternalProviderOptions = {
    * List of allowed logout URLs for the identity providers.
    */
   logoutUrls: string[];
+  /**
+   * Serve the user pool domain with Cognito managed login instead of the
+   * classic hosted UI. Managed login supports the OIDC `prompt` parameter,
+   * localization, and the branding editor.
+   *
+   * When `true`, the domain is set to managed login (version 2) and the app
+   * client gets a branding style with the Cognito defaults. When `false` or
+   * omitted, the domain is set to the classic hosted UI (version 1) and no
+   * style is created. Removing the option after `true` therefore returns the
+   * domain to the hosted UI and deletes the style. A domain switched to managed
+   * login outside Amplify is also set back to the hosted UI.
+   *
+   * An app client can have only one branding style. If the client already has
+   * one (for example, created in the console), delete it before you set `true`,
+   * or the deployment fails.
+   *
+   * Requires `domainPrefix`. Managed login requires the Essentials or Plus
+   * feature plan. New user pools default to Essentials.
+   * @default false
+   */
+  managedLogin?: boolean;
 };
 
 /**

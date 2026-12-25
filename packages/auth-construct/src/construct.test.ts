@@ -1389,6 +1389,135 @@ void describe('Auth construct', () => {
         ],
       });
     });
+
+    const authWithManagedLogin = (managedLogin?: boolean) =>
+      new AmplifyAuth(stack, 'test', {
+        name: 'test_name',
+        loginWith: {
+          email: true,
+          externalProviders: {
+            google: {
+              clientId: googleClientId,
+              clientSecret: SecretValue.unsafePlainText(googleClientSecret),
+            },
+            domainPrefix: 'test-prefix',
+            callbackUrls: ['http://callback.com'],
+            logoutUrls: ['http://logout.com'],
+            ...(managedLogin === undefined ? {} : { managedLogin }),
+          },
+        },
+      });
+
+    void it('configures managed login version when managedLogin is true', () => {
+      authWithManagedLogin(true);
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Cognito::UserPoolDomain', {
+        Domain: 'test-prefix',
+        ManagedLoginVersion: 2,
+      });
+    });
+
+    void it('assigns the app client a default branding style when managedLogin is true', () => {
+      authWithManagedLogin(true);
+      const template = Template.fromStack(stack);
+      const [userPoolId] = Object.keys(
+        template.findResources('AWS::Cognito::UserPool'),
+      );
+      const [clientId] = Object.keys(
+        template.findResources('AWS::Cognito::UserPoolClient'),
+      );
+      const [domainId] = Object.keys(
+        template.findResources('AWS::Cognito::UserPoolDomain'),
+      );
+      template.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 1);
+      template.hasResource('AWS::Cognito::ManagedLoginBranding', {
+        Properties: {
+          UserPoolId: { Ref: userPoolId },
+          ClientId: { Ref: clientId },
+          UseCognitoProvidedValues: true,
+        },
+        DependsOn: Match.arrayWith([domainId]),
+      });
+    });
+
+    void it('switches the domain to the hosted UI when managedLogin is false', () => {
+      authWithManagedLogin(false);
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Cognito::UserPoolDomain', {
+        Domain: 'test-prefix',
+        ManagedLoginVersion: 1,
+      });
+      template.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 0);
+    });
+
+    void it('sets the domain to the hosted UI when managedLogin is omitted', () => {
+      authWithManagedLogin();
+      const template = Template.fromStack(stack);
+      template.hasResourceProperties('AWS::Cognito::UserPoolDomain', {
+        Domain: 'test-prefix',
+        ManagedLoginVersion: 1,
+      });
+      template.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 0);
+    });
+
+    void it('returns the domain to the hosted UI when managedLogin: true is removed', () => {
+      const synth = (managedLogin?: boolean) => {
+        const app = new App();
+        const transitionStack = new Stack(app);
+        new AmplifyAuth(transitionStack, 'test', {
+          name: 'test_name',
+          loginWith: {
+            email: true,
+            externalProviders: {
+              google: {
+                clientId: googleClientId,
+                clientSecret: SecretValue.unsafePlainText(googleClientSecret),
+              },
+              domainPrefix: 'test-prefix',
+              callbackUrls: ['http://callback.com'],
+              logoutUrls: ['http://logout.com'],
+              ...(managedLogin === undefined ? {} : { managedLogin }),
+            },
+          },
+        });
+        return Template.fromStack(transitionStack);
+      };
+      const before = synth(true);
+      const after = synth();
+      // The branding style leaves the template, so the domain must not stay on
+      // managed login: an app client without a style cannot use its pages.
+      before.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 1);
+      after.resourceCountIs('AWS::Cognito::ManagedLoginBranding', 0);
+      after.hasResourceProperties('AWS::Cognito::UserPoolDomain', {
+        Domain: 'test-prefix',
+        ManagedLoginVersion: 1,
+      });
+    });
+
+    void it('throws a clear error when managedLogin is true without a domainPrefix', () => {
+      assert.throws(
+        () =>
+          new AmplifyAuth(stack, 'test', {
+            name: 'test_name',
+            loginWith: {
+              email: true,
+              externalProviders: {
+                google: {
+                  clientId: googleClientId,
+                  clientSecret: SecretValue.unsafePlainText(googleClientSecret),
+                },
+                callbackUrls: ['http://callback.com'],
+                logoutUrls: ['http://logout.com'],
+                managedLogin: true,
+              },
+            },
+          }),
+        {
+          message:
+            'managedLogin requires a user pool domain. Set externalProviders.domainPrefix.',
+        },
+      );
+    });
   });
 
   void describe('storeOutput strategy', () => {
