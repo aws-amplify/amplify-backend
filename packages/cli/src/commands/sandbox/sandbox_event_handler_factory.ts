@@ -23,6 +23,7 @@ export class SandboxEventHandlerFactory {
   getSandboxEventHandlers: SandboxEventHandlerCreator = ({
     sandboxIdentifier: sandboxIdentifier,
     clientConfigLifecycleHandler,
+    once,
   }) => {
     return {
       successfulDeployment: [
@@ -50,6 +51,10 @@ export class SandboxEventHandlerFactory {
                 'Amplify outputs could not be generated.',
               )} ${format.error(error)}`,
             );
+            if (once) {
+              // the process exits after this single deployment
+              process.exitCode = 1;
+            }
           }
           await this.noticesRenderer.tryFindAndPrintApplicableNotices({
             event: 'postDeployment',
