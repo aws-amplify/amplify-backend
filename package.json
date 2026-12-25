@@ -35,7 +35,7 @@
     "test:coverage:threshold": "c8 npm run test",
     "test:dir": "tsx scripts/run_tests.ts",
     "test:scripts": "npm run test:dir $(tsx scripts/get_script_test_file_list.ts)",
-    "update:api": "tsx scripts/concurrent_workspace_script.ts update:api --if-present",
+    "update:api": "tsx scripts/concurrent_workspace_script.ts update:api --if-present && tsx scripts/rename_api_reports.ts",
     "update:create-amplify-deps": "tsx scripts/update_create_amplify_deps.ts",
     "update:tsconfig-refs": "tsx scripts/update_tsconfig_refs.ts",
     "vend": "npm run start:npm-proxy && npm run publish:local",

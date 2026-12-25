@@ -14,7 +14,7 @@ import { StatementsTarget } from '@aws-amplify/graphql-generator';
 import { TypesTarget } from '@aws-amplify/graphql-generator';
 
 // @public
-export const createGraphqlDocumentGenerator: ({ backendIdentifier, awsClientProvider, }: GraphqlDocumentGeneratorFactoryParams) => GraphqlDocumentGenerator;
+export const createGraphqlDocumentGenerator: (input: GraphqlDocumentGeneratorFactoryParams) => GraphqlDocumentGenerator;
 
 // @public
 export const createGraphqlModelsGenerator: (params: GraphqlModelsGeneratorFactoryParams) => GraphqlModelsGenerator;
