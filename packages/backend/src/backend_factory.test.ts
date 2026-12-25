@@ -7,9 +7,11 @@ import {
 } from '@aws-amplify/plugin-types';
 import { Bucket } from 'aws-cdk-lib/aws-s3';
 import { BackendFactory, defineBackend } from './backend_factory.js';
-import { App, Stack, Stage } from 'aws-cdk-lib';
+import { App, CfnWaitConditionHandle, Stack, Stage } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
 import { ClientConfig } from '@aws-amplify/client-config';
 
 const createStackAndSetContext = (deploymentType: DeploymentType): Stack => {
@@ -208,6 +210,21 @@ void describe('Backend', () => {
       assert.throws(() => backend.createStack('testStack'), {
         message: 'Custom stack named testStack has already been created',
       });
+    });
+
+    void it('creates a stack with suppressTemplateIndentation when set to true', () => {
+      const backend = new BackendFactory({}, rootStack);
+      const testStack = backend.createStack('testStack', true);
+
+      assert.strictEqual(rootStack.node.findChild('testStack'), testStack);
+
+      new CfnWaitConditionHandle(testStack, 'TestResource');
+      const assembly = (rootStack.node.root as App).synth();
+      const template = fs.readFileSync(
+        path.join(assembly.directory, testStack.templateFile),
+        'utf-8',
+      );
+      assert.equal(template.includes('\n'), false);
     });
   });
 
