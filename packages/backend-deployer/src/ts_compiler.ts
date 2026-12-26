@@ -1,8 +1,67 @@
-import ts from 'typescript';
+import bundledTs from 'typescript';
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { AmplifyUserError } from '@aws-amplify/platform-core';
 import { workerData } from 'worker_threads';
+
+type TypeScript = typeof bundledTs;
+
+/**
+ * The type-check relies on the TypeScript JavaScript Compiler API (ts.sys,
+ * ts.readConfigFile, ts.createIncrementalProgram, ...). TypeScript 7.0 (the Go
+ * rewrite) does not ship that API, so these members are undefined and calling
+ * into them throws an opaque "Cannot read properties of undefined (reading
+ * 'readFile')". Detect that up front and surface an actionable error instead of
+ * a worker crash. Accepts the ts module as a parameter so it can be unit-tested
+ * without mutating the real (non-configurable) typescript namespace object.
+ */
+export const assertTypeScriptCompilerApi = (
+  tsModule: TypeScript = bundledTs,
+) => {
+  const missingApiMembers = [
+    !tsModule.sys && 'ts.sys',
+    typeof tsModule.readConfigFile !== 'function' && 'ts.readConfigFile',
+  ].filter((member): member is string => typeof member === 'string');
+  if (missingApiMembers.length > 0) {
+    throw new AmplifyUserError('TypeScriptCompilerApiUnavailableError', {
+      message: `The installed 'typescript' does not expose the JavaScript Compiler API required to type-check your backend (missing: ${missingApiMembers.join(
+        ', ',
+      )}).`,
+      resolution:
+        "Use a TypeScript 5.x release for your project's 'typescript' dependency. TypeScript 7.0 (the Go rewrite) removed the JavaScript Compiler API; it is expected to return in a later release.",
+    });
+  }
+};
+
+const hasTypeScriptCompilerApi = (tsModule: TypeScript) =>
+  !!tsModule.sys && typeof tsModule.readConfigFile === 'function';
+
+/**
+ * Picks the TypeScript used for the type-check. The project's own TypeScript is
+ * preferred so that the deploy type-check agrees with the project's `tsc`:
+ * different TypeScript versions can need very different amounts of type work
+ * on large schemas. The copy bundled with this package is used only when the
+ * project has no TypeScript or its TypeScript does not expose the JavaScript
+ * Compiler API (TypeScript 7.0).
+ * @param projectDirectory directory containing the tsconfig.json to check
+ * @param requireFromProject injectable for testing
+ */
+export const resolveTypeScript = (
+  projectDirectory: string,
+  requireFromProject: (id: string) => TypeScript = createRequire(
+    path.resolve(projectDirectory, 'package.json'),
+  ),
+): TypeScript => {
+  let projectTs: TypeScript;
+  try {
+    projectTs = requireFromProject('typescript');
+  } catch {
+    // typescript is not installed for this project, use the bundled copy
+    return bundledTs;
+  }
+  return hasTypeScriptCompilerApi(projectTs) ? projectTs : bundledTs;
+};
 
 /**
  * Function to compile TypeScript project using Compiler API
@@ -13,6 +72,9 @@ export const compileProject = (projectDirectory: string) => {
   if (!fs.existsSync(configPath)) {
     return; // Not a typescript project, turn off TS compilation
   }
+
+  const ts = resolveTypeScript(projectDirectory);
+  assertTypeScriptCompilerApi(ts);
 
   // Read and parse tsconfig.json
   const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
@@ -44,7 +106,9 @@ export const compileProject = (projectDirectory: string) => {
   parsedCommandLine.options.tsBuildInfoFile = tsBuildInfoFile;
 
   const host = ts.createIncrementalCompilerHost(parsedCommandLine.options);
-  let oldCachedProgram: ts.EmitAndSemanticDiagnosticsBuilderProgram | undefined;
+  let oldCachedProgram:
+    | bundledTs.EmitAndSemanticDiagnosticsBuilderProgram
+    | undefined;
   // Cache exists, let's use it
   if (fs.existsSync(tsBuildInfoFile)) {
     oldCachedProgram = ts.readBuilderProgram(parsedCommandLine.options, host);

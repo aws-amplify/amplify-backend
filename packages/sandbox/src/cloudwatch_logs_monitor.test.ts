@@ -22,6 +22,21 @@ void describe('LambdaFunctionLogStreamer', () => {
 
   let classUnderTest: CloudWatchLogEventMonitor;
 
+  /**
+   * Polls until the condition holds, so the tests do not depend on how long
+   * the log streamer takes on a loaded machine. Fails if it never holds.
+   */
+  const waitFor = async (
+    condition: () => boolean,
+    timeoutMs = 15000,
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    while (!condition()) {
+      assert.ok(Date.now() < deadline, 'Timed out waiting for condition');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+
   beforeEach(() => {
     classUnderTest = new CloudWatchLogEventMonitor(cloudWatchClientMock);
     mockedWrite.mock.resetCalls();
@@ -54,8 +69,8 @@ void describe('LambdaFunctionLogStreamer', () => {
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     classUnderTest.addLogGroups('logFriendlyName2', 'logGroupName2');
     classUnderTest.activate();
-    // wait just a bit to let the logs streamer run before deactivating it
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    // wait for both log groups to be read and printed before deactivating it
+    await waitFor(() => mockedWrite.mock.callCount() >= 4);
     classUnderTest.pause();
 
     assert.strictEqual(mockedWrite.mock.callCount(), 4);
@@ -85,8 +100,8 @@ void describe('LambdaFunctionLogStreamer', () => {
     });
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     classUnderTest.activate();
-    // wait just a bit to let the logs streamer run before deactivating it
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // wait for the first API call before deactivating it
+    await waitFor(() => cloudWatchClientSendMock.mock.calls.length >= 1);
     classUnderTest.pause();
 
     assert.strictEqual(cloudWatchClientSendMock.mock.calls.length, 1);
@@ -137,9 +152,8 @@ void describe('LambdaFunctionLogStreamer', () => {
 
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     classUnderTest.activate();
-    // wait for just 1 second to make the API calls and just over two seconds
-    // to let the logs streamer get both the events before deactivating it
-    await new Promise((resolve) => setTimeout(resolve, 3100));
+    // wait for the logs streamer to get both the events before deactivating it
+    await waitFor(() => mockedWrite.mock.callCount() >= 2);
     classUnderTest.pause();
 
     assert.strictEqual(mockedWrite.mock.callCount(), 2);
@@ -204,8 +218,8 @@ void describe('LambdaFunctionLogStreamer', () => {
 
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     classUnderTest.activate();
-    // wait just a bit to let the logs streamer run before deactivating it
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    // wait for the 100 events and the informational message before deactivating it
+    await waitFor(() => mockedWrite.mock.callCount() >= 101);
     classUnderTest.pause();
 
     // 100 events + 1 informational for the user that 100 messages limit is hit
@@ -250,8 +264,8 @@ void describe('LambdaFunctionLogStreamer', () => {
 
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     classUnderTest.activate();
-    // wait for just a bit to only let the logs streamer get get the first event before deactivating it
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // wait for the first API call, then deactivate before the second one
+    await waitFor(() => cloudWatchClientSendMock.mock.calls.length >= 1);
     classUnderTest.pause();
 
     // wait for some time before restarting it back
@@ -259,7 +273,7 @@ void describe('LambdaFunctionLogStreamer', () => {
     classUnderTest.addLogGroups('logFriendlyName1', 'logGroupName1');
     // activate it again and it should fetch the second event now
     classUnderTest.activate();
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await waitFor(() => mockedWrite.mock.callCount() >= 2);
     classUnderTest.pause();
 
     assert.strictEqual(mockedWrite.mock.callCount(), 2);
