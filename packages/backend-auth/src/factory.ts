@@ -66,6 +66,17 @@ export type AmplifyAuthProps = Expand<
         >,
         'preTokenGeneration'
       > & {
+        /**
+         * Customize tokens before Cognito issues them. Pass a function to use the 'v1_0' trigger event,
+         * or `{ handler, version }` to select the event version.
+         *
+         * 'v2_0' and 'v3_0' require the Cognito Essentials or Plus feature plan (tier). New user pools default to
+         * Essentials. `defineAuth` has no option to set the tier, so if your user pool is on Lite, override it with
+         * `backend.auth.resources.cfnResources.cfnUserPool.userPoolTier`.
+         * @see https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sign-in-feature-plans.html
+         * @example
+         * preTokenGeneration: { handler: preTokenGeneration, version: 'v2_0' }
+         */
         preTokenGeneration:
           | ConstructFactory<ResourceProvider<FunctionResources>>
           | {

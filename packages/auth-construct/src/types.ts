@@ -382,10 +382,13 @@ export type ExternalProviderOptions = {
 export type TriggerEvent = (typeof triggerEvents)[number];
 
 /**
- * Supported versions for the preTokenGeneration trigger.
- * - 'v1_0': Basic token customization (ID token only)
- * - 'v2_0': Access token customization (Essentials/Plus tier)
- * - 'v3_0': Access token customization with latest features (Essentials/Plus tier)
+ * Supported event versions for the preTokenGeneration trigger.
+ * - 'v1_0': ID token customization only
+ * - 'v2_0': ID and access token customization for user identities
+ * - 'v3_0': ID and access token customization for user and machine identities
+ *
+ * 'v2_0' and 'v3_0' require the user pool to be on the Cognito Essentials or Plus feature plan (tier).
+ * @see https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-token-generation.html
  */
 export type PreTokenGenerationVersion = 'v1_0' | 'v2_0' | 'v3_0';
 
