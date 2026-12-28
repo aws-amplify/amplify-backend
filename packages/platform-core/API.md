@@ -7,6 +7,7 @@
 import { AppId } from '@aws-amplify/plugin-types';
 import { ApplicationLogLevel } from 'aws-cdk-lib/aws-lambda';
 import { BackendIdentifier } from '@aws-amplify/plugin-types';
+import type { CfnResource } from 'aws-cdk-lib';
 import { DeepPartial } from '@aws-amplify/plugin-types';
 import { DeepPartialAmplifyGeneratedConfigs } from '@aws-amplify/plugin-types';
 import { Dependency } from '@aws-amplify/plugin-types';
@@ -25,6 +26,9 @@ declare namespace __export__cdk {
     }
 }
 export { __export__cdk }
+
+// @public
+export const addCfnResourceDependency: (source: CfnResource, target: CfnResource) => void;
 
 // @public
 export abstract class AmplifyError<T extends string = string> extends Error {

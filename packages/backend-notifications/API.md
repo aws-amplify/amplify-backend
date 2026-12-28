@@ -73,17 +73,17 @@ export type FcmChannelProps = {
 };
 
 // @public
-export type NotificationsFactoryProps = ({
+export type NotificationsFactoryProps = {
     domainName: string;
     apns?: ApnsChannelProps;
     fcm?: FcmChannelProps;
-}) | ({
+} | {
     domainName?: undefined;
     instanceAlias?: string;
     expirationDays?: number;
     apns?: ApnsChannelProps;
     fcm?: FcmChannelProps;
-});
+};
 
 // @public
 export type NotificationsResources = {
