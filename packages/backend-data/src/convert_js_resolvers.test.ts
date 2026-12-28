@@ -134,6 +134,32 @@ void describe('convertJsResolverDefinition - branch deployment', () => {
     template.resourceCountIs('AWS::AppSync::Resolver', 1);
   });
 
+  void it('registers JS resolvers and functions in cfnResources', () => {
+    const absolutePath = resolve(
+      fileURLToPath(import.meta.url),
+      '../../lib/assets',
+      'js_resolver_handler.js',
+    );
+
+    const schema = a.schema({
+      customQuery: a
+        .query()
+        .authorization((allow) => allow.publicApiKey())
+        .returns(a.string())
+        .handler(a.handler.custom({ entry: absolutePath })),
+    });
+    const { jsFunctions } = schema.transform();
+    convertJsResolverDefinition(stack, amplifyApi, jsFunctions);
+
+    const { cfnResolvers, cfnFunctionConfigurations } =
+      amplifyApi.resources.cfnResources;
+    const resolver = cfnResolvers['Resolver_Query_customQuery'];
+    assert.ok(resolver);
+    assert.equal(resolver.typeName, 'Query');
+    assert.equal(resolver.fieldName, 'customQuery');
+    assert.ok(cfnFunctionConfigurations['Fn_Query_customQuery_1']);
+  });
+
   void it('handles jsFunction IR with multiple functions', () => {
     const absolutePath = resolve(
       fileURLToPath(import.meta.url),
