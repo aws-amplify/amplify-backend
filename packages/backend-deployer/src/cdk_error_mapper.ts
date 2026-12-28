@@ -569,6 +569,21 @@ export class CdkErrorMapper {
       classification: 'ERROR',
     },
     {
+      // The API key ID stored in the CloudFormation stack no longer exists in AppSync,
+      // for example because it was deleted outside of CloudFormation or removed by AppSync
+      // after it expired. Every update of the key then fails with this error.
+      // A sandbox hotswap deployment adds "[appsync] " before the SDK message.
+      errorRegex:
+        /NotFoundException: (?:\[appsync\] )?API key not found: (?<apiKeyId>da2-[a-z0-9]+)/,
+      humanReadableErrorMessage:
+        'The AppSync API key {apiKeyId} used by this deployment no longer exists.',
+      resolutionMessage: `For a sandbox, run ${this.formatter.normalizeAmpxCommand(
+        'sandbox delete',
+      )} (with the same --identifier, if you use one) and then deploy the sandbox again. This deletes the sandbox resources and their data, so back up any data you need first. For other deployments, see https://github.com/aws-amplify/amplify-backend/issues/3044.`,
+      errorName: 'AppSyncApiKeyNotFoundError',
+      classification: 'ERROR',
+    },
+    {
       errorRegex: new RegExp(`Failed to publish asset`, 'm'),
       humanReadableErrorMessage: `CDK failed to publish assets`,
       resolutionMessage: `Check the error message for more details.`,
@@ -647,6 +662,7 @@ If your circular dependency issue is not resolved with this workaround, please c
 export type CDKDeploymentError =
   | 'AccessDeniedError'
   | 'AuthenticationError'
+  | 'AppSyncApiKeyNotFoundError'
   | 'AppSyncResolverSyntaxError'
   | 'BackendBuildError'
   | 'BootstrapNotDetectedError'
