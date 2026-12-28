@@ -999,6 +999,68 @@ void describe('Table Import', () => {
     blogStack.hasResource(CUSTOM_DDB_CFN_TYPE, {});
   });
 
+  void it('declares server-side encryption on imported tables when sseEnabled is set', () => {
+    const schema = /* GraphQL */ `
+      type ImportedModel @model {
+        description: String
+      }
+    `;
+    const dataFactory = defineData({
+      schema,
+      migratedAmplifyGen1DynamoDbTableMappings: [
+        {
+          branchName: 'testEnvName',
+          sseEnabled: true,
+          modelNameToTableNameMapping: {
+            ImportedModel: 'ImportedModel-1234-dev',
+          },
+        },
+      ],
+    });
+    const getInstanceProps = createInstancePropsBySetupCDKApp({
+      isSandboxMode: false,
+    });
+    const instance = dataFactory.getInstance(getInstanceProps);
+    const importedModelStack = Template.fromStack(
+      Stack.of(instance.resources.nestedStacks['ImportedModel']),
+    );
+    importedModelStack.hasResourceProperties(CUSTOM_IMPORTED_DDB_CFN_TYPE, {
+      isImported: true,
+      tableName: 'ImportedModel-1234-dev',
+      sseSpecification: { sseEnabled: true },
+    });
+  });
+
+  void it('does not declare server-side encryption on imported tables by default', () => {
+    const schema = /* GraphQL */ `
+      type ImportedModel @model {
+        description: String
+      }
+    `;
+    const dataFactory = defineData({
+      schema,
+      migratedAmplifyGen1DynamoDbTableMappings: [
+        {
+          branchName: 'testEnvName',
+          modelNameToTableNameMapping: {
+            ImportedModel: 'ImportedModel-1234-dev',
+          },
+        },
+      ],
+    });
+    const getInstanceProps = createInstancePropsBySetupCDKApp({
+      isSandboxMode: false,
+    });
+    const instance = dataFactory.getInstance(getInstanceProps);
+    const importedModelStack = Template.fromStack(
+      Stack.of(instance.resources.nestedStacks['ImportedModel']),
+    );
+    importedModelStack.hasResourceProperties(CUSTOM_IMPORTED_DDB_CFN_TYPE, {
+      isImported: true,
+      sseSpecification: { sseEnabled: false },
+    });
+  });
+
   void it('allows only imported models', () => {
     const schema = /* GraphQL */ `
       type ImportedModel @model {

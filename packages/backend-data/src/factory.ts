@@ -200,6 +200,7 @@ class DataGenerator implements ConstructContainerEntryGenerator {
             backendSecretResolver,
             stableBackendIdentifiers,
             importedTableName,
+            tableMapForCurrentBranch?.sseEnabled,
           ),
         );
       });

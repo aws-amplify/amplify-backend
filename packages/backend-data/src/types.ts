@@ -269,4 +269,12 @@ export type DataLogLevel = Extract<
 export type AmplifyGen1DynamoDbTableMapping = {
   branchName: string;
   modelNameToTableNameMapping?: Record<string, string>;
+  /**
+   * Set to true when the Gen 1 tables for this branch use server-side encryption,
+   * which is the case when the Gen 1 API was deployed with DynamoDBEnableServerSideEncryption enabled.
+   * The imported table definitions then match the encrypted tables.
+   * Applies to every table in modelNameToTableNameMapping.
+   * @default false
+   */
+  sseEnabled?: boolean;
 };
