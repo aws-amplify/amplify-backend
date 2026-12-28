@@ -1,7 +1,7 @@
 import assert from 'assert';
 import { beforeEach, describe, it } from 'node:test';
 import { mockClient } from 'aws-sdk-client-mock';
-import { sdkStreamMixin } from '@aws-sdk/util-stream-node';
+import { sdkStreamMixin } from '@smithy/util-stream';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Readable } from 'node:stream';
 import { ModelIntrospectionSchemaAdapter } from './model_introspection_schema_adapter.js';

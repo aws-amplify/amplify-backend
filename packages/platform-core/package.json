@@ -29,8 +29,7 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "@types/is-ci": "^3.0.4",
-    "@types/lodash.mergewith": "^4.6.2",
-    "@types/uuid": "10.0.0"
+    "@types/lodash.mergewith": "^4.6.2"
   },
   "dependencies": {
     "@aws-amplify/plugin-types": "^1.13.0",
