@@ -22,10 +22,10 @@
     "update:api": "api-extractor run --local"
   },
   "license": "Apache-2.0",
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
   "devDependencies": {
     "@aws-amplify/plugin-types": "^1.11.2"
-  },
-  "peerDependencies": {
-    "zod": "3.25.17"
   }
 }

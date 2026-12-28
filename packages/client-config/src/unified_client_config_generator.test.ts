@@ -1,3 +1,4 @@
+import { BackendOutput } from '@aws-amplify/plugin-types';
 import { describe, it, mock } from 'node:test';
 import { UnifiedClientConfigGenerator } from './unified_client_config_generator.js';
 import assert from 'node:assert';
@@ -1044,3 +1045,192 @@ void describe('UnifiedClientConfigGenerator', () => {
     });
   });
 });
+
+/* eslint-disable spellcheck/spell-checker */
+/*
+ * The expected value below was produced by the zod 3 release (@aws-amplify/client-config@1.11.1 with zod@3.25.17) from the root stack metadata and outputs that amplify-backend synthesizes for the
+ * data-storage-auth-with-triggers test project, with the CloudFormation references replaced by deployed values.
+ * It pins that the zod 4 schemas read what the zod 3 release wrote and generate the same amplify_outputs.
+ */
+void describe('UnifiedClientConfigGenerator compatibility with the zod 3 release', () => {
+  void it('generates the same client config as the zod 3 release', async () => {
+    const backendOutput: BackendOutput = {
+      'AWS::Amplify::Platform': {
+        version: '1',
+        payload: {
+          deploymentType: 'branch',
+          region: 'us-east-1',
+        },
+      },
+      'AWS::Amplify::Auth': {
+        version: '1',
+        payload: {
+          userPoolId: 'us-east-1_AbCdEf123',
+          webClientId: '1a2b3c4d5e6f7g8h9i0jklmnop',
+          identityPoolId: 'us-east-1:01234567-89ab-cdef-0123-456789abcdef',
+          authRegion: 'us-east-1',
+          allowUnauthenticatedIdentities: 'true',
+          signupAttributes: '["email"]',
+          usernameAttributes: '["email"]',
+          verificationMechanisms: '["email"]',
+          passwordPolicyMinLength: '8',
+          passwordPolicyRequirements:
+            '["REQUIRES_NUMBERS","REQUIRES_LOWERCASE","REQUIRES_UPPERCASE","REQUIRES_SYMBOLS"]',
+          mfaConfiguration: 'OFF',
+          mfaTypes: '[]',
+          socialProviders: '["GOOGLE","FACEBOOK","LOGIN_WITH_AMAZON"]',
+          oauthCognitoDomain: 'abc123def456.auth.us-east-1.amazoncognito.com',
+          oauthScope:
+            '["phone","email","openid","profile","aws.cognito.signin.user.admin"]',
+          oauthRedirectSignIn: 'https://redirect.com',
+          oauthRedirectSignOut: 'https://logout.com',
+          oauthResponseType: 'code',
+          oauthClientId: '1a2b3c4d5e6f7g8h9i0jklmnop',
+          groups: '[{"Editors":{"precedence":0}},{"Admins":{"precedence":1}}]',
+          futureAuthField: 'written-by-a-newer-construct',
+        },
+      },
+      'AWS::Amplify::Function': {
+        version: '1',
+        payload: {
+          definedFunctions:
+            '["amplify-testAppId-testBr-defaultNodeFunctionlambda-ABC123","amplify-testAppId-testBr-onDeletelambda-ABC123","amplify-testAppId-testBr-onUploadlambda-ABC123","amplify-testAppId-testBr-echoFunclambda-ABC123","amplify-testAppId-testBr-handler2lambda-ABC123"]',
+        },
+      },
+      'AWS::Amplify::GraphQL': {
+        version: '1',
+        payload: {
+          awsAppsyncApiId: 'abcdefghijklmnopqrstuvwxyz',
+          awsAppsyncApiEndpoint:
+            'https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql',
+          awsAppsyncAuthenticationType: 'API_KEY',
+          awsAppsyncRegion: 'us-east-1',
+          amplifyApiModelSchemaS3Uri:
+            's3://amplify-testappid-codegen-bucket/model-schema.graphql',
+          awsAppsyncApiKey: 'da2-abcdefghijklmnopqrstuvwxyz',
+          awsAppsyncAdditionalAuthenticationTypes:
+            'AMAZON_COGNITO_USER_POOLS,AWS_IAM',
+        },
+      },
+      'AWS::Amplify::Storage': {
+        version: '1',
+        payload: {
+          buckets:
+            '["{\\"name\\":\\"testName\\",\\"bucketName\\":\\"amplify-testappid-testbr-testnamebucketb4152ad5-abc123\\",\\"storageRegion\\":\\"us-east-1\\",\\"paths\\":{\\"public/*\\":{\\"guest\\":[\\"get\\",\\"list\\"],\\"authenticated\\":[\\"get\\",\\"list\\",\\"write\\"],\\"groupsAdmins\\":[\\"get\\",\\"list\\",\\"write\\",\\"delete\\"]},\\"protected/*\\":{\\"authenticated\\":[\\"get\\",\\"list\\"],\\"groupsAdmins\\":[\\"get\\",\\"list\\",\\"write\\",\\"delete\\"]},\\"protected/${cognito-identity.amazonaws.com:sub}/*\\":{\\"entityidentity\\":[\\"get\\",\\"list\\",\\"write\\",\\"delete\\"]}}}"]',
+          storageRegion: 'us-east-1',
+          bucketName: 'amplify-testappid-testbr-testnamebucketb4152ad5-abc123',
+        },
+      },
+      'AWS::Amplify::Custom': {
+        version: '1',
+        payload: {
+          customOutputs:
+            '{"custom": {"apiName": "myRestApi", "nested": {"a": 1}}, "version": "1.4"}',
+        },
+      },
+    };
+    const modelSchemaAdapter = new ModelIntrospectionSchemaAdapter(
+      stubClientProvider,
+    );
+    mock.method(
+      modelSchemaAdapter,
+      'getModelIntrospectionSchemaFromS3Uri',
+      () => undefined,
+    );
+    const clientConfigGenerator = new UnifiedClientConfigGenerator(
+      async () => backendOutput,
+      new ClientConfigContributorFactory(modelSchemaAdapter).getContributors(
+        '1.4',
+      ),
+    );
+
+    assert.deepStrictEqual(await clientConfigGenerator.generateClientConfig(), {
+      auth: {
+        user_pool_id: 'us-east-1_AbCdEf123',
+        aws_region: 'us-east-1',
+        user_pool_client_id: '1a2b3c4d5e6f7g8h9i0jklmnop',
+        identity_pool_id: 'us-east-1:01234567-89ab-cdef-0123-456789abcdef',
+        mfa_methods: [],
+        standard_required_attributes: ['email'],
+        username_attributes: ['email'],
+        user_verification_types: ['email'],
+        groups: [
+          {
+            Editors: {
+              precedence: 0,
+            },
+          },
+          {
+            Admins: {
+              precedence: 1,
+            },
+          },
+        ],
+        mfa_configuration: 'NONE',
+        password_policy: {
+          min_length: 8,
+          require_lowercase: true,
+          require_numbers: true,
+          require_symbols: true,
+          require_uppercase: true,
+        },
+        oauth: {
+          identity_providers: ['GOOGLE', 'FACEBOOK', 'LOGIN_WITH_AMAZON'],
+          redirect_sign_in_uri: ['https://redirect.com'],
+          redirect_sign_out_uri: ['https://logout.com'],
+          response_type: 'code',
+          scopes: [
+            'phone',
+            'email',
+            'openid',
+            'profile',
+            'aws.cognito.signin.user.admin',
+          ],
+          domain: 'abc123def456.auth.us-east-1.amazoncognito.com',
+        },
+        unauthenticated_identities_enabled: true,
+      },
+      data: {
+        url: 'https://abcdefghijklmnopqrstuvwxyz.appsync-api.us-east-1.amazonaws.com/graphql',
+        aws_region: 'us-east-1',
+        api_key: 'da2-abcdefghijklmnopqrstuvwxyz',
+        default_authorization_type: 'API_KEY',
+        authorization_types: ['AMAZON_COGNITO_USER_POOLS', 'AWS_IAM'],
+      },
+      storage: {
+        aws_region: 'us-east-1',
+        bucket_name: 'amplify-testappid-testbr-testnamebucketb4152ad5-abc123',
+        buckets: [
+          {
+            name: 'testName',
+            bucket_name:
+              'amplify-testappid-testbr-testnamebucketb4152ad5-abc123',
+            aws_region: 'us-east-1',
+            paths: {
+              'public/*': {
+                guest: ['get', 'list'],
+                authenticated: ['get', 'list', 'write'],
+                groupsAdmins: ['get', 'list', 'write', 'delete'],
+              },
+              'protected/*': {
+                authenticated: ['get', 'list'],
+                groupsAdmins: ['get', 'list', 'write', 'delete'],
+              },
+              'protected/${cognito-identity.amazonaws.com:sub}/*': {
+                entityidentity: ['get', 'list', 'write', 'delete'],
+              },
+            },
+          },
+        ],
+      },
+      version: '1.4',
+      custom: {
+        apiName: 'myRestApi',
+        nested: {
+          a: 1,
+        },
+      },
+    });
+  });
+});
+/* eslint-enable spellcheck/spell-checker */

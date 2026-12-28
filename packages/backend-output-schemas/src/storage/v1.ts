@@ -20,6 +20,9 @@ const pathSchema = z.record(
   ),
 );
 
+// Describes each JSON entry of `buckets` below. It is not used for validation:
+// zod 3 ignored the schema passed to `z.string(...)`, so `buckets` was always validated as a plain string.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const bucketSchema = z.object({
   name: z.string(),
   bucketName: z.string(),
@@ -32,6 +35,6 @@ export const storageOutputSchema = z.object({
   payload: z.object({
     bucketName: z.string(),
     storageRegion: z.string(),
-    buckets: z.string(z.array(bucketSchema)).optional(), // JSON serialized array of bucketSchema
+    buckets: z.string().optional(), // JSON serialized array of JSON serialized bucketSchema entries
   }),
 });

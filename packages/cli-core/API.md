@@ -7,7 +7,7 @@
 import { AmplifyIOHost } from '@aws-amplify/plugin-types';
 import { PackageManagerController } from '@aws-amplify/plugin-types';
 import { WriteStream } from 'node:tty';
-import z from 'zod';
+import { z } from 'zod';
 
 // @public
 export class AmplifyIOEventsBridgeSingletonFactory {
@@ -99,124 +99,50 @@ export const noticeSchema: z.ZodObject<{
     title: z.ZodString;
     details: z.ZodString;
     link: z.ZodOptional<z.ZodString>;
-    predicates: z.ZodArray<z.ZodDiscriminatedUnion<"type", [z.ZodObject<{
+    predicates: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
         type: z.ZodLiteral<"packageVersion">;
         packageName: z.ZodString;
         versionRange: z.ZodString;
-    }, "strip", z.ZodTypeAny, {
-        type: "packageVersion";
-        packageName: string;
-        versionRange: string;
-    }, {
-        type: "packageVersion";
-        packageName: string;
-        versionRange: string;
-    }>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"nodeVersion">;
         versionRange: z.ZodString;
-    }, "strip", z.ZodTypeAny, {
-        type: "nodeVersion";
-        versionRange: string;
-    }, {
-        type: "nodeVersion";
-        versionRange: string;
-    }>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"osFamily">;
-        osFamily: z.ZodEnum<["windows", "macos", "linux"]>;
-    }, "strip", z.ZodTypeAny, {
-        type: "osFamily";
-        osFamily: "linux" | "windows" | "macos";
-    }, {
-        type: "osFamily";
-        osFamily: "linux" | "windows" | "macos";
-    }>, z.ZodObject<{
+        osFamily: z.ZodEnum<{
+            linux: "linux";
+            windows: "windows";
+            macos: "macos";
+        }>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"backendComponent">;
-        backendComponent: z.ZodEnum<["data", "auth", "function", "storage", "ai"]>;
-    }, "strip", z.ZodTypeAny, {
-        type: "backendComponent";
-        backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-    }, {
-        type: "backendComponent";
-        backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-    }>, z.ZodObject<{
+        backendComponent: z.ZodEnum<{
+            function: "function";
+            data: "data";
+            auth: "auth";
+            storage: "storage";
+            ai: "ai";
+        }>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"command">;
-        command: z.ZodEnum<["sandbox", "pipeline-deploy", "generate", "configure"]>;
-    }, "strip", z.ZodTypeAny, {
-        command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-        type: "command";
-    }, {
-        command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-        type: "command";
-    }>, z.ZodObject<{
+        command: z.ZodEnum<{
+            sandbox: "sandbox";
+            "pipeline-deploy": "pipeline-deploy";
+            generate: "generate";
+            configure: "configure";
+        }>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"errorMessage">;
         errorMessage: z.ZodString;
-    }, "strip", z.ZodTypeAny, {
-        type: "errorMessage";
-        errorMessage: string;
-    }, {
-        type: "errorMessage";
-        errorMessage: string;
-    }>]>, "many">;
-    frequency: z.ZodOptional<z.ZodEnum<["command", "deployment", "once", "daily"]>>;
+    }, z.core.$strip>], "type">>;
+    frequency: z.ZodOptional<z.ZodEnum<{
+        once: "once";
+        command: "command";
+        deployment: "deployment";
+        daily: "daily";
+    }>>;
     validFrom: z.ZodOptional<z.ZodNumber>;
     validTo: z.ZodOptional<z.ZodNumber>;
-}, "strip", z.ZodTypeAny, {
-    details: string;
-    id: string;
-    title: string;
-    predicates: ({
-        type: "packageVersion";
-        packageName: string;
-        versionRange: string;
-    } | {
-        type: "nodeVersion";
-        versionRange: string;
-    } | {
-        type: "osFamily";
-        osFamily: "linux" | "windows" | "macos";
-    } | {
-        type: "backendComponent";
-        backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-    } | {
-        command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-        type: "command";
-    } | {
-        type: "errorMessage";
-        errorMessage: string;
-    })[];
-    link?: string | undefined;
-    frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-    validFrom?: number | undefined;
-    validTo?: number | undefined;
-}, {
-    details: string;
-    id: string;
-    title: string;
-    predicates: ({
-        type: "packageVersion";
-        packageName: string;
-        versionRange: string;
-    } | {
-        type: "nodeVersion";
-        versionRange: string;
-    } | {
-        type: "osFamily";
-        osFamily: "linux" | "windows" | "macos";
-    } | {
-        type: "backendComponent";
-        backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-    } | {
-        command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-        type: "command";
-    } | {
-        type: "errorMessage";
-        errorMessage: string;
-    })[];
-    link?: string | undefined;
-    frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-    validFrom?: number | undefined;
-    validTo?: number | undefined;
-}>;
+}, z.core.$strip>;
 
 // @public (undocumented)
 export type NoticesManifest = z.infer<typeof noticesManifestSchema>;
@@ -228,185 +154,51 @@ export const noticesManifestSchema: z.ZodObject<{
         title: z.ZodString;
         details: z.ZodString;
         link: z.ZodOptional<z.ZodString>;
-        predicates: z.ZodArray<z.ZodDiscriminatedUnion<"type", [z.ZodObject<{
+        predicates: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             type: z.ZodLiteral<"packageVersion">;
             packageName: z.ZodString;
             versionRange: z.ZodString;
-        }, "strip", z.ZodTypeAny, {
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        }, {
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        }>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             type: z.ZodLiteral<"nodeVersion">;
             versionRange: z.ZodString;
-        }, "strip", z.ZodTypeAny, {
-            type: "nodeVersion";
-            versionRange: string;
-        }, {
-            type: "nodeVersion";
-            versionRange: string;
-        }>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             type: z.ZodLiteral<"osFamily">;
-            osFamily: z.ZodEnum<["windows", "macos", "linux"]>;
-        }, "strip", z.ZodTypeAny, {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        }, {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        }>, z.ZodObject<{
+            osFamily: z.ZodEnum<{
+                linux: "linux";
+                windows: "windows";
+                macos: "macos";
+            }>;
+        }, z.core.$strip>, z.ZodObject<{
             type: z.ZodLiteral<"backendComponent">;
-            backendComponent: z.ZodEnum<["data", "auth", "function", "storage", "ai"]>;
-        }, "strip", z.ZodTypeAny, {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        }, {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        }>, z.ZodObject<{
+            backendComponent: z.ZodEnum<{
+                function: "function";
+                data: "data";
+                auth: "auth";
+                storage: "storage";
+                ai: "ai";
+            }>;
+        }, z.core.$strip>, z.ZodObject<{
             type: z.ZodLiteral<"command">;
-            command: z.ZodEnum<["sandbox", "pipeline-deploy", "generate", "configure"]>;
-        }, "strip", z.ZodTypeAny, {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        }, {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        }>, z.ZodObject<{
+            command: z.ZodEnum<{
+                sandbox: "sandbox";
+                "pipeline-deploy": "pipeline-deploy";
+                generate: "generate";
+                configure: "configure";
+            }>;
+        }, z.core.$strip>, z.ZodObject<{
             type: z.ZodLiteral<"errorMessage">;
             errorMessage: z.ZodString;
-        }, "strip", z.ZodTypeAny, {
-            type: "errorMessage";
-            errorMessage: string;
-        }, {
-            type: "errorMessage";
-            errorMessage: string;
-        }>]>, "many">;
-        frequency: z.ZodOptional<z.ZodEnum<["command", "deployment", "once", "daily"]>>;
+        }, z.core.$strip>], "type">>;
+        frequency: z.ZodOptional<z.ZodEnum<{
+            once: "once";
+            command: "command";
+            deployment: "deployment";
+            daily: "daily";
+        }>>;
         validFrom: z.ZodOptional<z.ZodNumber>;
         validTo: z.ZodOptional<z.ZodNumber>;
-    }, "strip", z.ZodTypeAny, {
-        details: string;
-        id: string;
-        title: string;
-        predicates: ({
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        } | {
-            type: "nodeVersion";
-            versionRange: string;
-        } | {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        } | {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        } | {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        } | {
-            type: "errorMessage";
-            errorMessage: string;
-        })[];
-        link?: string | undefined;
-        frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-        validFrom?: number | undefined;
-        validTo?: number | undefined;
-    }, {
-        details: string;
-        id: string;
-        title: string;
-        predicates: ({
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        } | {
-            type: "nodeVersion";
-            versionRange: string;
-        } | {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        } | {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        } | {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        } | {
-            type: "errorMessage";
-            errorMessage: string;
-        })[];
-        link?: string | undefined;
-        frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-        validFrom?: number | undefined;
-        validTo?: number | undefined;
-    }>, "many">;
-}, "strip", z.ZodTypeAny, {
-    notices: {
-        details: string;
-        id: string;
-        title: string;
-        predicates: ({
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        } | {
-            type: "nodeVersion";
-            versionRange: string;
-        } | {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        } | {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        } | {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        } | {
-            type: "errorMessage";
-            errorMessage: string;
-        })[];
-        link?: string | undefined;
-        frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-        validFrom?: number | undefined;
-        validTo?: number | undefined;
-    }[];
-}, {
-    notices: {
-        details: string;
-        id: string;
-        title: string;
-        predicates: ({
-            type: "packageVersion";
-            packageName: string;
-            versionRange: string;
-        } | {
-            type: "nodeVersion";
-            versionRange: string;
-        } | {
-            type: "osFamily";
-            osFamily: "linux" | "windows" | "macos";
-        } | {
-            type: "backendComponent";
-            backendComponent: "function" | "data" | "auth" | "storage" | "ai";
-        } | {
-            command: "sandbox" | "pipeline-deploy" | "generate" | "configure";
-            type: "command";
-        } | {
-            type: "errorMessage";
-            errorMessage: string;
-        })[];
-        link?: string | undefined;
-        frequency?: "once" | "command" | "deployment" | "daily" | undefined;
-        validFrom?: number | undefined;
-        validTo?: number | undefined;
-    }[];
-}>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
 
 // @public
 export class NoticesManifestValidator {
