@@ -14,7 +14,11 @@ import {
   setInboundUserAgent,
   withInboundUserAgent,
 } from '../shared/client_ua.js';
-import { type WriteEvent, resolvePrincipal } from '../shared/principal.js';
+import {
+  type WriteEvent,
+  isAuthenticatedCaller,
+  resolvePrincipal,
+} from '../shared/principal.js';
 import { resolveOrCreateProfile } from '../shared/profile_resolver.js';
 import {
   deleteDeviceByPrincipal,
@@ -76,6 +80,9 @@ const response = (
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+const GUEST_CONTACT_REJECTED_MESSAGE =
+  'userProfile.email and userProfile.phone can only be set by authenticated callers';
 
 const ok = (): APIGatewayProxyResult => response(200, {});
 
@@ -225,7 +232,12 @@ export const handler = async (
 
     switch (route) {
       case 'identify-user':
-        return await handleIdentifyUser(parsed, domainName, principalId);
+        return await handleIdentifyUser(
+          parsed,
+          domainName,
+          principalId,
+          isAuthenticatedCaller(event),
+        );
       case 'register-device':
         return await handleRegisterDevice(
           parsed,
@@ -265,10 +277,22 @@ const handleIdentifyUser = async (
   parsed: unknown,
   domainName: string,
   principalId: string,
+  authenticated: boolean,
 ): Promise<APIGatewayProxyResult> => {
   const validation = validateIdentifyUser(parsed);
   if (!validation.ok) {
     return response(400, { message: validation.error });
+  }
+
+  // SECURITY: email / phone are caller-asserted and never verified here, yet
+  // campaign segments select profiles by them while push delivery routes by the
+  // profile's principalId. An unauthenticated (guest) identity is free to mint
+  // and holds no account, so it must not be able to attach someone else's
+  // contact details to its own principal and receive pushes addressed to them.
+  // Reject (rather than silently drop) so callers notice.
+  const { email, phone } = validation.value.userProfile;
+  if (!authenticated && (email !== undefined || phone !== undefined)) {
+    return response(403, { message: GUEST_CONTACT_REJECTED_MESSAGE });
   }
 
   const { profileId } = await resolveOrCreateProfile(
