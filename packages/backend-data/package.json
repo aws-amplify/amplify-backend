@@ -23,7 +23,7 @@
   },
   "license": "Apache-2.0",
   "devDependencies": {
-    "@aws-amplify/data-schema": "^1.13.4",
+    "@aws-amplify/data-schema": "^1.25.4",
     "@aws-amplify/backend-platform-test-stubs": "^0.3.10",
     "@aws-amplify/platform-core": "^1.12.0"
   },
