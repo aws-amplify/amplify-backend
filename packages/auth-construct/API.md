@@ -127,6 +127,7 @@ export type ExternalProviderOptions = {
     callbackUrls: string[];
     domainPrefix?: string;
     logoutUrls: string[];
+    managedLogin?: boolean;
 };
 
 // @public
