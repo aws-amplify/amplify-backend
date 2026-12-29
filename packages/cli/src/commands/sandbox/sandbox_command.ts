@@ -49,6 +49,7 @@ export type SandboxEventHandlers = {
 export type SandboxEventHandlerParams = {
   sandboxIdentifier?: string;
   clientConfigLifecycleHandler: ClientConfigLifecycleHandler;
+  once?: boolean;
 };
 
 export type SandboxEventHandlerCreator = (
@@ -110,10 +111,20 @@ export class SandboxCommand implements CommandModule<
     const eventHandlers = this.sandboxEventHandlerCreator?.({
       sandboxIdentifier: this.sandboxIdentifier,
       clientConfigLifecycleHandler,
+      once: args.once,
     });
     if (eventHandlers) {
       Object.entries(eventHandlers).forEach(([event, handlers]) => {
         handlers.forEach((handler) => sandbox.on(event, handler));
+      });
+    }
+    if (args.once) {
+      // In watch mode a failed deployment keeps the sandbox running and waits
+      // for the next file change. With --once the process exits after a single
+      // deployment, so a failure must be reflected in the exit code.
+      // The error itself is already printed by the sandbox.
+      sandbox.on('failedDeployment', () => {
+        process.exitCode = 1;
       });
     }
     const watchExclusions = args.exclude ?? [];

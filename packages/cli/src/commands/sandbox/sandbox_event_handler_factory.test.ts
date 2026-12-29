@@ -202,6 +202,51 @@ void describe('sandbox_event_handler_factory', () => {
     assert.strictEqual(emitFailureMock.mock.callCount(), 0);
   });
 
+  void it('sets a non-zero exit code when outputs generation fails with --once', async (contextual) => {
+    const originalExitCode = process.exitCode;
+    contextual.after(() => {
+      process.exitCode = originalExitCode;
+    });
+    process.exitCode = undefined;
+    generateClientConfigMock.mock.mockImplementationOnce(() => {
+      throw new Error('test error message');
+    });
+
+    await Promise.all(
+      eventFactory
+        .getSandboxEventHandlers({
+          sandboxIdentifier: 'my-app',
+          clientConfigLifecycleHandler,
+          once: true,
+        })
+        .successfulDeployment.map((e) => e()),
+    );
+
+    assert.strictEqual(process.exitCode, 1);
+  });
+
+  void it('does not set exit code when outputs generation fails in watch mode', async (contextual) => {
+    const originalExitCode = process.exitCode;
+    contextual.after(() => {
+      process.exitCode = originalExitCode;
+    });
+    process.exitCode = undefined;
+    generateClientConfigMock.mock.mockImplementationOnce(() => {
+      throw new Error('test error message');
+    });
+
+    await Promise.all(
+      eventFactory
+        .getSandboxEventHandlers({
+          sandboxIdentifier: 'my-app',
+          clientConfigLifecycleHandler,
+        })
+        .successfulDeployment.map((e) => e()),
+    );
+
+    assert.strictEqual(process.exitCode, undefined);
+  });
+
   void it('calls deleteClientConfigFile on client config adapter on the successfulDeletion event', async () => {
     mock.method(fs, 'lstatSync', () => {
       return { isFile: () => false, isDir: () => true };
