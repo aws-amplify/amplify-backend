@@ -115,6 +115,31 @@ void describe('deploy command', () => {
     assert.equal(generateClientConfigMock.mock.callCount(), 1);
   });
 
+  void it('skips type checking when --skip-type-check is provided', async () => {
+    await getCommandRunner(true).runCommand(
+      'pipeline-deploy --app-id abc --branch test-branch --skip-type-check',
+    );
+    assert.strictEqual(mockDeployFn.mock.callCount(), 1);
+    assert.deepStrictEqual(mockDeployFn.mock.calls[0].arguments, [
+      {
+        name: 'test-branch',
+        namespace: 'abc',
+        type: 'branch',
+      },
+      {
+        validateAppSources: false,
+      },
+    ]);
+    assert.equal(generateClientConfigMock.mock.callCount(), 1);
+  });
+
+  void it('shows --skip-type-check in the pipeline-deploy help output', async () => {
+    const output = await getCommandRunner().runCommand(
+      'pipeline-deploy --help',
+    );
+    assert.match(output, /--skip-type-check\s/);
+  });
+
   void it('allows --outputs-out-dir argument', async () => {
     await getCommandRunner(true).runCommand(
       'pipeline-deploy --app-id abc --branch test-branch --outputs-out-dir src',

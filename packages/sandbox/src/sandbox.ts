@@ -38,6 +38,7 @@ export type SandboxOptions = {
   watchForChanges?: boolean;
   functionStreamingOptions?: SandboxFunctionStreamingOptions;
   express?: boolean;
+  skipTypeCheck?: boolean;
 };
 
 export type SandboxFunctionStreamingOptions = {

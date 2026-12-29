@@ -203,6 +203,37 @@ void describe('invokeCDKCommand', () => {
     assert.strictEqual(tsCompilerMock.mock.callCount(), 1);
   });
 
+  void it('does not start the type check spinner when type checking is skipped', async () => {
+    const notifyMock = mockIoHost.notify as unknown as ReturnType<
+      typeof mock.fn
+    >;
+    notifyMock.mock.resetCalls();
+    await invoker.deploy(sandboxBackendId, {
+      validateAppSources: false,
+    });
+    assert.strictEqual(tsCompilerMock.mock.callCount(), 0);
+    const codes = notifyMock.mock.calls.map(
+      (call) => (call.arguments[0] as { code?: string }).code,
+    );
+    assert.ok(!codes.includes('TS_STARTED'));
+    assert.ok(!codes.includes('TS_FINISHED'));
+  });
+
+  void it('starts and finishes the type check spinner when type checking runs', async () => {
+    const notifyMock = mockIoHost.notify as unknown as ReturnType<
+      typeof mock.fn
+    >;
+    notifyMock.mock.resetCalls();
+    await invoker.deploy(sandboxBackendId, {
+      validateAppSources: true,
+    });
+    const codes = notifyMock.mock.calls.map(
+      (call) => (call.arguments[0] as { code?: string }).code,
+    );
+    assert.ok(codes.includes('TS_STARTED'));
+    assert.ok(codes.includes('TS_FINISHED'));
+  });
+
   void it('run typescript even if synth fails and throws TS error', async (context) => {
     synthMock.mock.mockImplementationOnce(() => {
       throw new Error('some synth error');
