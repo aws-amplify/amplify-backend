@@ -21,7 +21,7 @@ await esbuild.build({
   external,
   logLevel: 'info',
   platform: 'node',
-  target: 'node18',
+  target: 'node22',
   format: 'esm',
   sourcemap: true,
 });

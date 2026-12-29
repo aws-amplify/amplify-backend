@@ -366,7 +366,7 @@ void describe('invokeCDKCommand', () => {
         assert.equal(err.name, 'NodeVersionNotSupportedError');
         assert.equal(
           err.resolution,
-          'Upgrade the node version in your CI/CD environment. If you are using Amplify Hosting for your backend builds, you can add `nvm install 18.x` or `nvm install 20.x` in your `amplify.yml` before the `pipeline-deploy` command',
+          'Upgrade the node version in your CI/CD environment. If you are using Amplify Hosting for your backend builds, you can add `nvm install 22` in your `amplify.yml` before the `pipeline-deploy` command',
         );
         assert.deepStrictEqual(err.cause, olderNodeVersionError);
         return true;
@@ -385,10 +385,7 @@ void describe('invokeCDKCommand', () => {
           'Unable to deploy due to unsupported node version',
         );
         assert.equal(err.name, 'NodeVersionNotSupportedError');
-        assert.equal(
-          err.resolution,
-          'Upgrade to node `^18.19.0`, `^20.6.0,` or `>=22`',
-        );
+        assert.equal(err.resolution, 'Upgrade to node `>=22`');
         assert.deepStrictEqual(err.cause, olderNodeVersionError);
         return true;
       },

@@ -453,7 +453,7 @@ const astroSSRAdapter: FrameworkAdapterFn = (projectDir): DeployManifest => ({
       handler: 'entry.handler',
       placement: 'regional',
       streaming: true,
-      runtime: 'nodejs20.x',
+      runtime: 'nodejs22.x',
       memorySize: 1024,
       timeout: 30,
     },
@@ -759,7 +759,7 @@ export const astroAdapter = (projectDir: string): DeployManifest => {
           handler: 'entry.handler',
           placement: 'regional',
           streaming: true,
-          runtime: 'nodejs20.x',
+          runtime: 'nodejs22.x',
         },
       },
       staticAssets: {

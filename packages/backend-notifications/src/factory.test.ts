@@ -214,7 +214,7 @@ void describe('defineNotifications', () => {
     // Devices now live in DynamoDB, not Customer Profiles.
     template.resourceCountIs('AWS::DynamoDB::Table', 1);
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs20.x',
+      Runtime: 'nodejs22.x',
       Handler: 'index.handler',
     });
   });
