@@ -153,7 +153,7 @@ export type FunctionProps = {
   entry?: string;
 
   /**
-   * An amount of time in seconds between 1 second and 15 minutes.
+   * An amount of time in seconds between 1 second and 30 minutes.
    * Must be a whole number.
    * Default is 3 seconds.
    */
@@ -375,7 +375,7 @@ class FunctionFactory implements ConstructFactory<AmplifyFunction> {
 
   private resolveTimeout = () => {
     const timeoutMin = 1;
-    const timeoutMax = 60 * 15; // 15 minutes in seconds
+    const timeoutMax = 60 * 30; // 30 minutes in seconds
     const timeoutDefault = 3;
     if (this.props.timeoutSeconds === undefined) {
       return timeoutDefault;
