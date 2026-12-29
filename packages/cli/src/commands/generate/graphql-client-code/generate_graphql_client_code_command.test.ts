@@ -18,6 +18,7 @@ import { BackendIdentifierResolverWithFallback } from '../../../backend-identifi
 import { S3Client } from '@aws-sdk/client-s3';
 import { AmplifyClient } from '@aws-sdk/client-amplify';
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation';
+import { LogLevel, printer } from '@aws-amplify/cli-core';
 
 void describe('generate graphql-client-code command', () => {
   const generateApiCodeAdapter = new GenerateApiCodeAdapter({
@@ -26,7 +27,12 @@ void describe('generate graphql-client-code command', () => {
     getCloudFormationClient: () => new CloudFormationClient(),
   });
 
-  const writeToDirectoryMock = mock.fn();
+  const writeToDirectoryMock = mock.fn(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    (directoryPath: string): Promise<{ filesWritten: string[] }> =>
+      Promise.resolve({ filesWritten: [] }),
+  );
+  const printerLogMock = mock.method(printer, 'log', () => {});
   const invokeGenerateApiCodeMock = mock.method(
     generateApiCodeAdapter,
     'invokeGenerateApiCode',
@@ -63,6 +69,8 @@ void describe('generate graphql-client-code command', () => {
   beforeEach(() => {
     invokeGenerateApiCodeMock.mock.resetCalls();
     writeToDirectoryMock.mock.resetCalls();
+    writeToDirectoryMock.mock.restore();
+    printerLogMock.mock.resetCalls();
   });
 
   void it('uses the sandbox id by default if stack or branch are not provided', async () => {
@@ -329,6 +337,34 @@ void describe('generate graphql-client-code command', () => {
       writeToDirectoryMock.mock.calls[0].arguments[0],
       process.cwd(),
     );
+  });
+
+  void it('prints the files that were written', async () => {
+    writeToDirectoryMock.mock.mockImplementation(() =>
+      Promise.resolve({
+        filesWritten: [path.join('src', 'queries.ts'), 'API.ts'],
+      }),
+    );
+    await commandRunner.runCommand('graphql-client-code --stack stack_name');
+    const loggedMessages = printerLogMock.mock.calls.map((call) =>
+      String(call.arguments[0]),
+    );
+    assert.ok(
+      loggedMessages.some((message) =>
+        message.includes(path.join('src', 'queries.ts')),
+      ),
+      `Expected the written files to be printed, got: ${JSON.stringify(loggedMessages)}`,
+    );
+    assert.ok(loggedMessages.some((message) => message.includes('API.ts')));
+  });
+
+  void it('warns when no files were written', async () => {
+    await commandRunner.runCommand('graphql-client-code --stack stack_name');
+    const warnings = printerLogMock.mock.calls.filter(
+      (call) => call.arguments[1] === LogLevel.WARN,
+    );
+    assert.equal(warnings.length, 1);
+    assert.match(String(warnings[0].arguments[0]), /No files were generated/);
   });
 
   void it('fails if branch is present but not app id', async () => {
