@@ -28,6 +28,16 @@ import { pathToFileURL } from 'url';
 import { AssetStaging } from 'aws-cdk-lib/core';
 import { Worker } from 'node:worker_threads';
 
+// The parts of the synthesized cloud assembly that are read for warnings.
+type SynthesizedCloudAssembly = {
+  readonly stacksRecursively: ReadonlyArray<{
+    readonly messages: ReadonlyArray<{
+      readonly level: string;
+      readonly entry: { readonly data?: unknown };
+    }>;
+  }>;
+};
+
 /**
  * Invokes CDK command via execa
  */
@@ -95,6 +105,8 @@ export class CDKDeployer implements BackendDeployer {
       level: 'result',
       data: undefined,
     });
+
+    await this.notifyAmplifySynthWarnings(synthAssembly?.cloudAssembly);
 
     // Typescript compilation. For type related errors, we prefer to show errors from TS to customers rather than synth
     const typeCheckStartTime = Date.now();
@@ -227,6 +239,39 @@ export class CDKDeployer implements BackendDeployer {
         resolve();
       });
     });
+  };
+
+  /**
+   * Sends the construct warnings that Amplify packages add (warning ids that
+   * start with `@aws-amplify/`) as Amplify notifications, so ampx prints them.
+   * The toolkit only reports construct annotations inside its validation
+   * report, which ampx shows with --debug. Warnings from other libraries stay
+   * there.
+   */
+  private notifyAmplifySynthWarnings = async (
+    cloudAssembly: SynthesizedCloudAssembly | undefined,
+  ) => {
+    const amplifyAckMarker = ' [ack: @aws-amplify/';
+    for (const stack of cloudAssembly?.stacksRecursively ?? []) {
+      for (const message of stack.messages) {
+        const text = message.entry.data;
+        if (message.level !== 'warning' || typeof text !== 'string') {
+          continue;
+        }
+        const markerIndex = text.indexOf(amplifyAckMarker);
+        if (markerIndex === -1) {
+          continue;
+        }
+        await this.ioHost.notify({
+          message: text.slice(0, markerIndex).trim(),
+          code: 'SYNTH_WARNING',
+          action: 'amplify',
+          time: new Date(),
+          level: 'warn',
+          data: undefined,
+        });
+      }
+    }
   };
 
   /**

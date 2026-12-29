@@ -23,6 +23,15 @@ import {
   Toolkit,
 } from '@aws-cdk/toolkit-lib';
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import {
+  Annotations,
+  App,
+  CfnWaitConditionHandle,
+  NestedStack,
+  Stack,
+} from 'aws-cdk-lib';
 
 const formatterStub: BackendDeployerOutputFormatter = {
   normalizeAmpxCommand: () => 'test command',
@@ -170,6 +179,77 @@ void describe('invokeCDKCommand', () => {
       deploymentMethod: { method: 'direct' },
       stacks: { strategy: StackSelectionStrategy.ALL_STACKS },
     } as DeployOptions);
+  });
+
+  void it('sends Amplify-owned construct warnings from the synthesized assembly as Amplify notifications', async () => {
+    // Synthesize a real assembly so the messages have the shape aws-cdk-lib writes.
+    // Amplify puts resources in nested stacks, so the warnings come from one.
+    const outdir = fs.mkdtempSync(path.join(os.tmpdir(), 'cdk-deployer-test-'));
+    try {
+      const app = new App({ outdir });
+      const nestedStack = new NestedStack(
+        new Stack(app, 'amplify-app-sandbox'),
+        'function',
+      );
+      Annotations.of(
+        new CfnWaitConditionHandle(nestedStack, 'myFunc-lambda'),
+      ).addWarningV2(
+        '@aws-amplify/backend-function:endOfLifeRuntime',
+        "Function 'myFunc' uses Node.js 20. Node.js 20 has reached end of life.",
+      );
+      Annotations.of(
+        new CfnWaitConditionHandle(nestedStack, 'thirdParty'),
+      ).addWarningV2(
+        '@aws-cdk/aws-lambda:someWarning',
+        'A warning from another library.',
+      );
+      Annotations.of(new CfnWaitConditionHandle(nestedStack, 'info')).addInfo(
+        'An info message [ack: @aws-amplify/not-a-warning]',
+      );
+      const cloudAssembly = app.synth();
+      synthMock.mock.mockImplementationOnce(
+        () =>
+          Promise.resolve({
+            cloudAssembly,
+            dispose: () => Promise.resolve(),
+          }) as never,
+      );
+      const notifyMock = mockIoHost.notify as unknown as ReturnType<
+        typeof mock.fn
+      >;
+      notifyMock.mock.resetCalls();
+
+      await invoker.deploy(sandboxBackendId, sandboxDeployProps);
+
+      const synthWarnings = notifyMock.mock.calls
+        .map(
+          (call) =>
+            call.arguments[0] as {
+              code: string;
+              message: string;
+              level: string;
+              action: string;
+            },
+        )
+        .filter((msg) => msg.code === 'SYNTH_WARNING')
+        .map(({ message, level, action }) => ({ message, level, action }));
+      assert.deepStrictEqual(synthWarnings, [
+        {
+          message:
+            "Function 'myFunc' uses Node.js 20. Node.js 20 has reached end of life.",
+          level: 'warn',
+          action: 'amplify',
+        },
+      ]);
+      const codes = notifyMock.mock.calls.map(
+        (call) => (call.arguments[0] as { code: string }).code,
+      );
+      assert.ok(
+        codes.indexOf('SYNTH_FINISHED') < codes.indexOf('SYNTH_WARNING'),
+      );
+    } finally {
+      fs.rmSync(outdir, { recursive: true, force: true });
+    }
   });
 
   void it('handles destroy for sandbox', async () => {

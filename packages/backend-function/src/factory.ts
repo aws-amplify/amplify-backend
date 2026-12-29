@@ -22,7 +22,7 @@ import {
   ResourceProvider,
   StackProvider,
 } from '@aws-amplify/plugin-types';
-import { Duration, Size, Stack, Tags } from 'aws-cdk-lib';
+import { Annotations, Duration, Size, Stack, Tags } from 'aws-cdk-lib';
 import * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import * as targets from 'aws-cdk-lib/aws-scheduler-targets';
 import {
@@ -678,6 +678,13 @@ class AmplifyFunction
     // This will be overwritten with the typed file at the end of synthesis
     functionEnvironmentTypeGenerator.generateProcessEnvShim();
 
+    if (endOfLifeNodeVersions.includes(props.runtime)) {
+      Annotations.of(this).addWarningV2(
+        '@aws-amplify/backend-function:endOfLifeRuntime',
+        `Function '${props.name}' uses Node.js ${props.runtime}. Node.js ${props.runtime} has reached end of life and its AWS Lambda runtime is deprecated. Set 'runtime: 22' or later in defineFunction. See https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html`,
+      );
+    }
+
     let functionLambda: NodejsFunction;
     const cdkLoggingOptions = convertLoggingOptionsToCDK(props.logging);
 
@@ -827,6 +834,9 @@ const nodeVersionMap: Record<NodeVersion, Runtime> = {
   22: Runtime.NODEJS_22_X,
   24: Runtime.NODEJS_24_X,
 };
+
+// Node.js versions that reached end of life. Functions on them still deploy, with a synth warning.
+const endOfLifeNodeVersions: readonly NodeVersion[] = [18, 20];
 
 export type FunctionArchitecture = 'x86_64' | 'arm64';
 

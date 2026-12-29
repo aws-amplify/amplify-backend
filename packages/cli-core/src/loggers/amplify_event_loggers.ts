@@ -115,6 +115,9 @@ export class AmplifyEventLogger {
       case 'SYNTH_FINISHED':
         this.printer.stopSpinner();
         break;
+      case 'SYNTH_WARNING':
+        this.printer.log(msg.message, LogLevel.WARN);
+        return;
       case 'DEPLOY_STARTED':
         this.printer.stopSpinner();
         break;
