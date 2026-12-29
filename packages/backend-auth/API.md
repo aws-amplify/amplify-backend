@@ -25,6 +25,7 @@ import { ReferenceAuthResources } from '@aws-amplify/plugin-types';
 import { ResourceAccessAcceptor } from '@aws-amplify/plugin-types';
 import { ResourceAccessAcceptorFactory } from '@aws-amplify/plugin-types';
 import { ResourceProvider } from '@aws-amplify/plugin-types';
+import { SamlProviderProps } from '@aws-amplify/auth-construct';
 import { StackProvider } from '@aws-amplify/plugin-types';
 import { TriggerEvent } from '@aws-amplify/auth-construct';
 import { UserPoolSESOptions } from 'aws-cdk-lib/aws-cognito';
@@ -120,7 +121,7 @@ export type Expand<T> = T extends infer O ? {
 } : never;
 
 // @public
-export type ExternalProviderGeneralFactoryProps = Omit<ExternalProviderOptions, 'signInWithApple' | 'loginWithAmazon' | 'facebook' | 'oidc' | 'google' | 'domainPrefix'>;
+export type ExternalProviderGeneralFactoryProps = Omit<ExternalProviderOptions, 'signInWithApple' | 'loginWithAmazon' | 'facebook' | 'oidc' | 'google' | 'saml' | 'domainPrefix'>;
 
 // @public
 export type ExternalProviderSpecificFactoryProps = ExternalProviderGeneralFactoryProps & {
@@ -129,6 +130,7 @@ export type ExternalProviderSpecificFactoryProps = ExternalProviderGeneralFactor
     facebook?: FacebookProviderFactoryProps;
     oidc?: OidcProviderFactoryProps[];
     google?: GoogleProviderFactoryProps;
+    saml?: SamlProviderFactoryProps;
 };
 
 // @public
@@ -162,6 +164,14 @@ export type ReferenceAuthProps = {
     unauthRoleArn: string;
     groups?: {
         [groupName: string]: string;
+    };
+};
+
+// @public
+export type SamlProviderFactoryProps = Omit<SamlProviderProps, 'metadata'> & {
+    metadata: {
+        metadataContent: string | BackendSecret;
+        metadataType: 'URL' | 'FILE';
     };
 };
 
