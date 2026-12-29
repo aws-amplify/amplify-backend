@@ -1,5 +1,6 @@
 import { after, beforeEach, describe, it, mock } from 'node:test';
-import { App, Stack } from 'aws-cdk-lib';
+import { App, AssetStaging, Stack } from 'aws-cdk-lib';
+import { Asset } from 'aws-cdk-lib/aws-s3-assets';
 import {
   ConstructFactoryGetInstanceProps,
   ResourceNameValidator,
@@ -698,6 +699,87 @@ void describe('AmplifyFunctionFactory', () => {
       template.hasResourceProperties('AWS::Lambda::Function', {
         Handler: 'index.handler',
       });
+    });
+  });
+
+  void describe('sourceMap property', () => {
+    const getBundledFiles = async (lambda: NodejsFunction) => {
+      const codeAsset = lambda.node.findChild('Code') as Asset;
+      const staging = codeAsset.node.findChild('Stage') as AssetStaging;
+      const files = await fsp.readdir(staging.absoluteStagedPath);
+      const code = await fsp.readFile(
+        path.join(staging.absoluteStagedPath, 'index.mjs'),
+        'utf-8',
+      );
+      return { files, code };
+    };
+
+    void it('generates source maps by default', async () => {
+      const lambda = defineFunction({
+        entry: './test-assets/default-lambda/handler.ts',
+      }).getInstance(getInstanceProps);
+      const { files, code } = await getBundledFiles(
+        lambda.resources.lambda as NodejsFunction,
+      );
+      assert.ok(files.includes('index.mjs.map'));
+      assert.ok(code.includes('sourceMappingURL=index.mjs.map'));
+    });
+
+    void it('generates source maps when sourceMap is true', async () => {
+      const lambda = defineFunction({
+        entry: './test-assets/default-lambda/handler.ts',
+        bundling: {
+          sourceMap: true,
+        },
+      }).getInstance(getInstanceProps);
+      const { files } = await getBundledFiles(
+        lambda.resources.lambda as NodejsFunction,
+      );
+      assert.ok(files.includes('index.mjs.map'));
+    });
+
+    void it('does not generate source maps when sourceMap is false', async () => {
+      const lambda = defineFunction({
+        entry: './test-assets/default-lambda/handler.ts',
+        bundling: {
+          sourceMap: false,
+        },
+      }).getInstance(getInstanceProps);
+      const { files, code } = await getBundledFiles(
+        lambda.resources.lambda as NodejsFunction,
+      );
+      assert.ok(!files.includes('index.mjs.map'));
+      assert.ok(!code.includes('sourceMappingURL'));
+    });
+
+    void it('keeps minify behavior when sourceMap is false', async () => {
+      const minified = defineFunction({
+        name: 'minifiedNoSourceMap',
+        entry: './test-assets/default-lambda/handler.ts',
+        bundling: {
+          sourceMap: false,
+        },
+      }).getInstance(getInstanceProps);
+      const notMinified = defineFunction({
+        name: 'notMinifiedNoSourceMap',
+        entry: './test-assets/default-lambda/handler.ts',
+        bundling: {
+          sourceMap: false,
+          minify: false,
+        },
+      }).getInstance(getInstanceProps);
+      const minifiedBundle = await getBundledFiles(
+        minified.resources.lambda as NodejsFunction,
+      );
+      const notMinifiedBundle = await getBundledFiles(
+        notMinified.resources.lambda as NodejsFunction,
+      );
+      assert.ok(!minifiedBundle.files.includes('index.mjs.map'));
+      assert.ok(!notMinifiedBundle.files.includes('index.mjs.map'));
+      assert.ok(
+        minifiedBundle.code.length < notMinifiedBundle.code.length,
+        'expected minified bundle to be smaller than the non-minified bundle',
+      );
     });
   });
 
