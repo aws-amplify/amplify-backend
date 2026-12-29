@@ -133,6 +133,7 @@ void describe('AmplifyNotifications construct — domain attach', () => {
     template.hasResourceProperties('AWS::DynamoDB::Table', {
       KeySchema: [{ AttributeName: 'deviceId', KeyType: 'HASH' }],
       TimeToLiveSpecification: { AttributeName: 'ttl', Enabled: true },
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
       GlobalSecondaryIndexes: Match.arrayWith([
         Match.objectLike({
           IndexName: 'principalId-index',
