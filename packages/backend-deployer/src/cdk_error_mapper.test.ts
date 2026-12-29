@@ -90,6 +90,36 @@ const testErrorMappings = [
       "This CDK deployment requires bootstrap stack version '6', found '5'. Please run 'cdk bootstrap'.",
   },
   {
+    // Message format of @aws-cdk/toolkit-lib (BootstrapError OutdatedBootstrapStack)
+    errorMessage:
+      "This CDK deployment requires bootstrap stack version '30', found '20' in aws://123456789012/us-east-1. Please run 'cdk bootstrap'.",
+    expectedTopLevelErrorMessage:
+      'This AWS account and region has outdated CDK bootstrap stack.',
+    errorName: 'BootstrapOutdatedError',
+    expectedDownstreamErrorMessage:
+      "This CDK deployment requires bootstrap stack version '30', found '20' in aws://123456789012/us-east-1. Please run 'cdk bootstrap'.",
+  },
+  {
+    // Asset manifest variant, see https://github.com/aws-amplify/amplify-backend/issues/2948
+    errorMessage:
+      "Cannot read asset manifest '/app/.amplify/artifacts/cdk.out/amplify-app-user-sandbox-0123456789.assets.json': Cloud assembly schema version mismatch: Maximum schema version supported is 44.x.x, but found 45.0.0",
+    expectedTopLevelErrorMessage:
+      "Installed 'aws-cdk' is not compatible with installed 'aws-cdk-lib'.",
+    errorName: 'CDKVersionMismatchError',
+    expectedDownstreamErrorMessage: undefined,
+  },
+  {
+    // Message format of @aws-cdk/toolkit-lib (ToolkitError AssemblyVersionMismatch)
+    errorMessage:
+      'This AWS CDK Toolkit is not compatible with the AWS CDK library used by your application. Please upgrade to the latest version.' +
+      EOL +
+      '(Cloud assembly schema version mismatch: Maximum schema version supported is 48.x.x, but found 52.0.0',
+    expectedTopLevelErrorMessage:
+      "Installed 'aws-cdk' is not compatible with installed 'aws-cdk-lib'.",
+    errorName: 'CDKVersionMismatchError',
+    expectedDownstreamErrorMessage: undefined,
+  },
+  {
     errorMessage: 'Amplify Backend not found in amplify/backend.ts',
     expectedTopLevelErrorMessage:
       'Backend definition could not be found in amplify directory.',

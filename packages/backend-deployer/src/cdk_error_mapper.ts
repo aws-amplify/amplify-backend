@@ -263,7 +263,7 @@ export class CdkErrorMapper {
     },
     {
       errorRegex:
-        /This CDK deployment requires bootstrap stack version \S+, found \S+\. Please run 'cdk bootstrap'\./,
+        /This CDK deployment requires bootstrap stack version \S+, found \S+(?: in \S+)?\. Please run 'cdk bootstrap'\./,
       humanReadableErrorMessage:
         'This AWS account and region has outdated CDK bootstrap stack.',
       resolutionMessage:
@@ -283,7 +283,7 @@ export class CdkErrorMapper {
     },
     {
       errorRegex:
-        /This CDK CLI is not compatible with the CDK library used by your application\. Please upgrade the CLI to the latest version\./,
+        /This (?:CDK CLI|AWS CDK Toolkit) is not compatible with the (?:AWS )?CDK library used by your application\. Please upgrade (?:the CLI )?to the latest version\.|Cloud assembly schema version mismatch: Maximum schema version supported is \S+, but found \S+/,
       humanReadableErrorMessage:
         "Installed 'aws-cdk' is not compatible with installed 'aws-cdk-lib'.",
       resolutionMessage:
