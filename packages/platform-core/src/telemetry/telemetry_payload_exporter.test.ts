@@ -1,4 +1,4 @@
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan } from '@opentelemetry/sdk-trace';
 import assert from 'node:assert';
 import { after, afterEach, before, describe, it, mock } from 'node:test';
 import http from 'http';

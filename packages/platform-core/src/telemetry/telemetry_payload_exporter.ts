@@ -1,5 +1,5 @@
 import { ExportResult, ExportResultCode } from '@opentelemetry/core';
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan } from '@opentelemetry/sdk-trace';
 import https from 'https';
 import isCI from 'is-ci';
 import os from 'os';

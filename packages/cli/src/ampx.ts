@@ -5,7 +5,7 @@ import {
   trace as openTelemetryTrace,
 } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { BasicTracerProvider } from '@opentelemetry/sdk-trace-base';
+import { TracerProvider } from '@opentelemetry/sdk-trace';
 import { createMainParser } from './main_parser_factory.js';
 import {
   attachUnhandledExceptionListeners,
@@ -60,7 +60,7 @@ const telemetrySpanProcessor =
   await new TelemetrySpanProcessorFactory().getInstance(dependencies);
 
 openTelemetryTrace.setGlobalTracerProvider(
-  new BasicTracerProvider({
+  new TracerProvider({
     spanProcessors: [telemetrySpanProcessor],
     spanLimits: {
       attributeCountLimit: telemetrySpanAttributeCountLimit,
