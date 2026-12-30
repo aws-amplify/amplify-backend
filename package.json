@@ -72,7 +72,7 @@
     "@changesets/get-release-plan": "^4.0.0",
     "@changesets/types": "^6.0.0",
     "@graphql-codegen/core": "^6.0.0",
-    "@microsoft/api-extractor": "^7.58.1",
+    "@microsoft/api-extractor": "~7.59.4",
     "@octokit/rest": "^22.0.1",
     "@octokit/webhooks-types": "^7.5.1",
     "@shopify/eslint-plugin": "^48.0.2",
