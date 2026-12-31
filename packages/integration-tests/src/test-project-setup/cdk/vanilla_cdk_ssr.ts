@@ -43,7 +43,7 @@ export class VanillaCdkSsrTestCdkProjectCreator implements TestCdkProjectCreator
     pkgJson.scripts = { ...pkgJson.scripts, build: 'next build' };
     pkgJson.dependencies = {
       ...pkgJson.dependencies,
-      next: '15.5.15',
+      next: '15.5.29',
       react: '^19.0.0',
       'react-dom': '^19.0.0',
     };
